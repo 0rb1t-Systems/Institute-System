@@ -99,13 +99,14 @@ export function getNavItemsForRole(role?: string | null): NavItem[] {
         { href: '/classes', icon: BookOpen, label: 'Classes' },
         { href: '/courses', icon: Library, label: 'Courses' },
         { href: '/finance', icon: CreditCard, label: 'Finance & Payments' },
+        { href: '/admin/expenses-payroll', icon: DollarSign, label: 'Expenses & Payroll' },
         { href: '/attendance', icon: ClipboardCheck, label: 'Mark Attendance' },
         { href: '/attendance/reports', icon: LineChart, label: 'Attendance Reports' },
         { href: '/examinations', icon: FileText, label: 'Examinations' },
         { href: '/assignments', icon: ClipboardList, label: 'Assignments' },
         { href: '/gradebook', icon: PenTool, label: 'Gradebook' },
         { href: '/reports', icon: FileBarChart, label: 'Reports Center' },
-        { href: '/admin/users', icon: Users, label: 'Staff & Affiliates' },
+        { href: '/admin/users', icon: Users, label: 'Users & Roles' },
         { href: '/admin/settings', icon: Building2, label: 'Institution Settings' },
         { href: '/admin/profile', icon: User, label: 'Account' },
       ];
@@ -117,6 +118,31 @@ export function getNavItemsForRole(role?: string | null): NavItem[] {
         { href: '/classes', icon: BookOpen, label: 'Classes' },
         { href: '/courses', icon: Library, label: 'Courses' },
         { href: '/finance', icon: CreditCard, label: 'Finance' },
+        { href: '/admin/expenses-payroll', icon: DollarSign, label: 'Expenses & Payroll' },
+        { href: '/attendance', icon: ClipboardCheck, label: 'Mark Attendance' },
+        { href: '/attendance/reports', icon: LineChart, label: 'Attendance Reports' },
+        { href: '/examinations', icon: FileText, label: 'Examinations' },
+        { href: '/assignments', icon: ClipboardList, label: 'Assignments' },
+        { href: '/gradebook', icon: PenTool, label: 'Gradebook' },
+        { href: '/reports', icon: FileBarChart, label: 'Reports Center' },
+        { href: '/staff/id-card', icon: CreditCard, label: 'My ID Card' },
+        { href: '/staff/profile', icon: User, label: 'My Profile' },
+      ];
+    case 'finance':
+      return [
+        { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
+        { href: '/finance', icon: CreditCard, label: 'Finance & Payments' },
+        { href: '/admin/expenses-payroll', icon: DollarSign, label: 'Expenses & Payroll' },
+        { href: '/reports', icon: FileBarChart, label: 'Reports Center' },
+        { href: '/staff/id-card', icon: CreditCard, label: 'My ID Card' },
+        { href: '/staff/profile', icon: User, label: 'My Profile' },
+      ];
+    case 'registrar':
+      return [
+        { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
+        { href: '/students', icon: GraduationCap, label: 'Students' },
+        { href: '/classes', icon: BookOpen, label: 'Classes' },
+        { href: '/courses', icon: Library, label: 'Courses' },
         { href: '/attendance', icon: ClipboardCheck, label: 'Mark Attendance' },
         { href: '/attendance/reports', icon: LineChart, label: 'Attendance Reports' },
         { href: '/examinations', icon: FileText, label: 'Examinations' },

@@ -22,7 +22,18 @@ const iconBadge =
   'flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] border border-[var(--ds-accent,#1F8A5B)]/15 bg-[var(--ds-primary-soft,#ECFDF5)] text-[var(--ds-accent,#1F8A5B)] shadow-[inset_0_1px_0_#ffffff80]';
 
 const SettlementReport = () => {
-  const { payments, instructorEarnings, classes, students, users, affiliateSettlements = [] } = useData();
+  const {
+    payments,
+    instructorEarnings,
+    classes,
+    students,
+    users,
+    affiliateSettlements = [],
+    consultancyPayments = [],
+    otherIncome = [],
+    expenses = [],
+    payrollRecords = [],
+  } = useData();
   const { institution } = useAuth();
   const affiliateRatePct = rateToPercent(getAffiliateCommissionRate(institution), 1).toFixed(1);
   const defaultInstPct = rateToPercent(getDefaultInstructorCommissionRate(institution), 1);
@@ -59,7 +70,39 @@ const SettlementReport = () => {
     const totalCollection = filteredPayments.reduce((sum: any, p: any) => sum + Number(p.amount), 0);
     const totalInstructorShare = filteredEarnings.reduce((sum: any, e: any) => sum + Number(e.amount), 0);
     const totalCommissions = filteredCommissions.reduce((sum: any, c: any) => sum + Number(c.amount || 0), 0);
+    // Settlement subtotal: gross tuition/reg/cert collection minus instructor + affiliate
+    // shares ONLY — never subtract these shares again in the institutional result below.
     const schoolRevenue = totalCollection - totalInstructorShare - totalCommissions;
+
+    // Institution-wide income/expense (consultancy, other income, payroll, rent/electric/
+    // media/other) are not class-scoped, so they only apply to the "All Classes" view.
+    const isAllClasses = selectedClassId === 'all';
+    const filteredConsultancyPayments = isAllClasses
+      ? (consultancyPayments || []).filter((p) => isMonthMatch(p.paid_at))
+      : [];
+    const filteredOtherIncome = isAllClasses
+      ? (otherIncome || []).filter((o) => isMonthMatch(o.transaction_date))
+      : [];
+    const filteredExpenses = isAllClasses
+      ? (expenses || []).filter((e) => isMonthMatch(e.assigned_month))
+      : [];
+    const filteredPayroll = isAllClasses
+      ? (payrollRecords || []).filter((r) => isMonthMatch(r.period_month))
+      : [];
+
+    const consultancyIncome = filteredConsultancyPayments.reduce((s, p) => s + Number(p.amount || 0), 0);
+    const otherIncomeTotal = filteredOtherIncome.reduce((s, o) => s + Number(o.amount || 0), 0);
+    const grossCollectionAll = totalCollection + consultancyIncome + otherIncomeTotal;
+
+    const totalPayroll = filteredPayroll.reduce((s, r) => s + Number(r.net_amount || 0), 0);
+    const expensesByCategory = { rent: 0, electricity: 0, media: 0, other: 0 };
+    filteredExpenses.forEach((e) => {
+      if (expensesByCategory[e.category] != null) expensesByCategory[e.category] += Number(e.amount || 0);
+    });
+    const totalOperatingExpenses = Object.values(expensesByCategory).reduce((s: number, v: any) => s + Number(v), 0);
+    // Total monthly expenses = Instructor + Affiliate + Payroll + Rent + Electric + Media + Other
+    const totalMonthlyExpenses = totalInstructorShare + totalCommissions + totalPayroll + totalOperatingExpenses;
+    const institutionalNetResult = grossCollectionAll - totalMonthlyExpenses;
 
     // 5. Group by Class (For Class Summary View)
     const classSummary: any = {};
@@ -135,9 +178,21 @@ const SettlementReport = () => {
         totalInstructorShare,
         totalCommissions,
         schoolRevenue,
-        classSummary: sortedClassSummary
+        classSummary: sortedClassSummary,
+        grossCollectionAll,
+        consultancyIncome,
+        otherIncomeTotal,
+        totalPayroll,
+        expensesByCategory,
+        totalOperatingExpenses,
+        totalMonthlyExpenses,
+        institutionalNetResult,
+        isAllClasses,
     };
-  }, [payments, instructorEarnings, classes, users, selectedMonth, selectedClassId, affiliateSettlements]);
+  }, [
+    payments, instructorEarnings, classes, users, selectedMonth, selectedClassId, affiliateSettlements,
+    consultancyPayments, otherIncome, expenses, payrollRecords,
+  ]);
 
   // --- PDF Export ---
   const generatePDF = () => {
@@ -349,7 +404,66 @@ const SettlementReport = () => {
           </CardContent>
         </Card>
       </div>
-      
+
+      {/* Institution-wide monthly operating result (all income types less all expense types) */}
+      {reportData.isAllClasses && (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <Card className={cardShell}>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-lg">Monthly expense deductions</CardTitle>
+              <CardDescription>Instructor + Affiliate + Payroll + Rent + Electric + Media + Other.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              {[
+                ['Instructor', reportData.totalInstructorShare],
+                ['Affiliate', reportData.totalCommissions],
+                ['Payroll', reportData.totalPayroll],
+                ['Rent', reportData.expensesByCategory?.rent || 0],
+                ['Electricity', reportData.expensesByCategory?.electricity || 0],
+                ['Media', reportData.expensesByCategory?.media || 0],
+                ['Other', reportData.expensesByCategory?.other || 0],
+              ].map(([label, value]) => (
+                <div key={label as string} className="flex items-center justify-between text-sm">
+                  <span className="text-[var(--ds-text-secondary,#5B6B61)]">{label}</span>
+                  <span className="font-medium text-[var(--ds-text-primary,#122018)]">{formatCurrency(value as number)}</span>
+                </div>
+              ))}
+              <div className="flex items-center justify-between border-t border-[var(--ds-border,#DDE5DF)] pt-2 text-sm font-semibold">
+                <span>Total expenses</span>
+                <span>{formatCurrency(reportData.totalMonthlyExpenses)}</span>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className={cardShell}>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-lg">Institutional result</CardTitle>
+              <CardDescription>Gross collection (all income types) less all monthly expenses.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-[var(--ds-text-secondary,#5B6B61)]">Gross collection (incl. consultancy &amp; other income)</span>
+                <span className="font-medium">{formatCurrency(reportData.grossCollectionAll)}</span>
+              </div>
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-[var(--ds-text-secondary,#5B6B61)]">Less total monthly expenses</span>
+                <span className="font-medium">-{formatCurrency(reportData.totalMonthlyExpenses)}</span>
+              </div>
+              <div className="flex items-center justify-between border-t border-[var(--ds-border,#DDE5DF)] pt-2 text-base font-bold">
+                <span>Net operating result</span>
+                <span className={reportData.institutionalNetResult >= 0 ? 'text-[var(--ds-accent,#1F8A5B)]' : 'text-[var(--ds-danger,#DC2626)]'}>
+                  {formatCurrency(reportData.institutionalNetResult)}
+                </span>
+              </div>
+              <p className="pt-2 text-xs text-[var(--ds-text-tertiary,#8A978E)]">
+                Settlement subtotal above (Net School Revenue) is gross less instructor/affiliate shares
+                only — it is not subtracted again here.
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
       {/* Detailed Breakdown Tabs */}
       <Tabs defaultValue="class-summary" className="w-full">
           <TabsList className="bg-[var(--ds-surface-muted,#F7FAF8)] border border-[var(--ds-border,#DDE5DF)] p-1 w-full justify-start overflow-x-auto">

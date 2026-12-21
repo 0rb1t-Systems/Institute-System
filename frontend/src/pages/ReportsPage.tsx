@@ -45,18 +45,20 @@ const ReportsPage = () => {
   const isAdmin = user?.role === 'admin';
   const isStaff = user?.role === 'staff';
   const isInstructor = user?.role === 'instructor';
+  const isFinance = user?.role === 'finance';
+  const isRegistrar = user?.role === 'registrar';
 
-  const showFinance = isAdmin || isStaff;
-  // PRD: Reports Center = Admin + Staff view; instructor settlements = Admin only (Staff —)
-  const showRevenue = isAdmin || isStaff;
-  const showSettlement = isAdmin;
-  const showAffiliates = isAdmin || isStaff;
-  const showAttendance = isAdmin || isStaff || isInstructor;
-  const showExams = isAdmin || isStaff || isInstructor;
-  const showTranscripts = (isAdmin || isStaff) && canUseTranscriptsCertificates;
-  const showCertificates = (isAdmin || isStaff) && canUseTranscriptsCertificates;
+  const showFinance = isAdmin || isStaff || isFinance;
+  // PRD: Reports Center = Admin + Staff + Finance view; instructor settlements = Admin/Finance only (Staff —)
+  const showRevenue = isAdmin || isStaff || isFinance;
+  const showSettlement = isAdmin || isFinance;
+  const showAffiliates = isAdmin || isStaff || isFinance;
+  const showAttendance = isAdmin || isStaff || isInstructor || isRegistrar;
+  const showExams = isAdmin || isStaff || isInstructor || isRegistrar;
+  const showTranscripts = (isAdmin || isStaff || isRegistrar) && canUseTranscriptsCertificates;
+  const showCertificates = (isAdmin || isStaff || isRegistrar) && canUseTranscriptsCertificates;
 
-  const defaultTab = isInstructor ? 'attendance' : 'finance';
+  const defaultTab = isInstructor || isRegistrar ? 'attendance' : 'finance';
 
   const canAccessTab = (tab) => {
     if (tab === 'settlement') return showSettlement;

@@ -52,7 +52,22 @@ import { useAuth } from '@/contexts/AuthContext';
 
 const STAFF_AFFILIATE_ROLES = [
   { value: 'staff', label: 'Staff' },
+  { value: 'finance', label: 'Finance' },
+  { value: 'registrar', label: 'Academic Registrar' },
   { value: 'affiliate', label: 'Affiliate' },
+];
+
+/** Static read-only summary of what each role can do (brief's permission matrix). */
+const ROLE_PERMISSION_MATRIX = [
+  { permission: 'Institution settings / user roles', admin: 'Allowed', staff: 'Blocked', finance: 'Blocked', registrar: 'Blocked' },
+  { permission: 'Admin & academic operations', admin: 'Allowed', staff: 'Allowed', finance: 'Read-only*', registrar: 'Allowed' },
+  { permission: 'Student records / certificates', admin: 'Allowed', staff: 'Allowed', finance: 'Read-only*', registrar: 'Allowed' },
+  { permission: 'Collections / income entries', admin: 'Allowed', staff: 'Allowed', finance: 'Allowed', registrar: 'Blocked' },
+  { permission: 'Instructor / affiliate payments', admin: 'Allowed', staff: 'Allowed', finance: 'Allowed', registrar: 'Blocked' },
+  { permission: 'Media / other expenses', admin: 'Allowed', staff: 'Allowed', finance: 'Allowed', registrar: 'Blocked' },
+  { permission: 'Payroll / rent / electricity', admin: 'Allowed', staff: 'Blocked', finance: 'Allowed', registrar: 'Blocked' },
+  { permission: 'Finance reports / totals / exports', admin: 'Allowed', staff: 'Allowed', finance: 'Allowed', registrar: 'Blocked' },
+  { permission: 'Student academic reports', admin: 'Allowed', staff: 'Allowed', finance: 'Blocked', registrar: 'Allowed' },
 ];
 
 const CreateUserDialog = ({ isOpen, onClose, onCreated }) => {
@@ -546,17 +561,17 @@ const UserManagementPage = () => {
   return (
     <AnimatedPage>
       <Helmet>
-        <title>Staff & Affiliates - Admin Dashboard</title>
+        <title>Users & Roles - Admin Dashboard</title>
       </Helmet>
 
       <PageHeader
-        title="Staff & Affiliates"
-        subtitle="Create and manage staff and affiliate accounts only."
+        title="Users & Roles"
+        subtitle="Create and manage Staff, Finance, Academic Registrar and Affiliate accounts."
       >
         {isTenantAdmin && (
           <Button onClick={() => setIsCreateOpen(true)}>
             <UserPlus className="mr-2 h-4 w-4" />
-            Create Staff / Affiliate
+            Add User
           </Button>
         )}
         <Button variant="outline" onClick={refresh} disabled={loading}>
@@ -581,10 +596,62 @@ const UserManagementPage = () => {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Users className="h-5 w-5 text-[var(--ds-accent,#1F8A5B)]" /> Staff & Affiliates
+              <Users className="h-5 w-5 text-[var(--ds-accent,#1F8A5B)]" /> Permissions matrix
             </CardTitle>
             <CardDescription>
-              Only Staff and Affiliate roles can be created here.
+              What each role can see and do. Set up by admin only — read-only summary.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="overflow-x-auto rounded-[var(--ds-radius-md,8px)] border border-[var(--ds-border,#DDE5DF)]">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Permission</TableHead>
+                    <TableHead>Admin</TableHead>
+                    <TableHead>Staff</TableHead>
+                    <TableHead>Finance</TableHead>
+                    <TableHead>Registrar</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {ROLE_PERMISSION_MATRIX.map((row) => (
+                    <TableRow key={row.permission}>
+                      <TableCell className="font-medium">{row.permission}</TableCell>
+                      {(['admin', 'staff', 'finance', 'registrar'] as const).map((k) => (
+                        <TableCell key={k}>
+                          <Badge
+                            variant="outline"
+                            className={
+                              row[k] === 'Blocked'
+                                ? 'border-[var(--ds-danger,#DC2626)]/30 text-[var(--ds-danger,#DC2626)]'
+                                : row[k] === 'Read-only*'
+                                  ? 'border-[var(--ds-warning,#F59E0B)]/30 text-[var(--ds-warning,#F59E0B)]'
+                                  : 'border-[var(--ds-accent,#1F8A5B)]/30 text-[var(--ds-accent,#1F8A5B)]'
+                            }
+                          >
+                            {row[k]}
+                          </Badge>
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            <p className="mt-3 text-xs text-[var(--ds-text-tertiary,#8A978E)]">
+              * Finance has read-only access to student/class details needed for transactions, not academic management.
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Users className="h-5 w-5 text-[var(--ds-accent,#1F8A5B)]" /> Users
+            </CardTitle>
+            <CardDescription>
+              Staff, Finance, Academic Registrar and Affiliate roles can be created here.
             </CardDescription>
             <div className="flex flex-col justify-between gap-3 pt-4 sm:flex-row sm:items-center">
               <div className="relative w-full max-w-md">

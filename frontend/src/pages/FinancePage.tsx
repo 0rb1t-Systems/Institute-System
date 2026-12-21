@@ -15,6 +15,9 @@ import { notify, MESSAGES } from '@/lib/notify';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import FinanceStats from '@/components/finance/FinanceStats';
 import StudentFinanceList from '@/components/finance/StudentFinanceList';
+import CertificateFeesPanel from '@/components/finance/CertificateFeesPanel';
+import ConsultancyPanel from '@/components/finance/ConsultancyPanel';
+import OtherIncomePanel from '@/components/finance/OtherIncomePanel';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
@@ -820,6 +823,7 @@ const FinancePage = () => {
   const { students, enrollments, classes, payments, addPayment, sendPaymentReminder } = useData();
   const { user, institution } = useAuth();
   const isAdmin = user?.role === 'admin';
+  const isFinance = user?.role === 'finance';
   const registrationFee = getRegistrationFeeAmount(institution);
   const [isPayOpen, setIsPayOpen] = useState(false);
   const [paymentMode, setPaymentMode] = useState('payment'); // 'payment' or 'charge'
@@ -993,15 +997,18 @@ const FinancePage = () => {
 
       <Tabs defaultValue="billing" className="mt-6">
           <TabsList>
-              <TabsTrigger value="billing">Student Billing</TabsTrigger>
-              {/* PRD: instructor settlements/withdrawals — Admin only (Staff —) */}
-              {isAdmin && <TabsTrigger value="withdrawals">Withdrawals</TabsTrigger>}
+              <TabsTrigger value="billing">Student Fees</TabsTrigger>
+              <TabsTrigger value="certificates">Certificate Fees</TabsTrigger>
+              <TabsTrigger value="consultancy">Consultancy</TabsTrigger>
+              <TabsTrigger value="other-income">Other Income</TabsTrigger>
+              {/* PRD: instructor settlements/withdrawals — Admin/Finance only (Staff —) */}
+              {(isAdmin || isFinance) && <TabsTrigger value="withdrawals">Withdrawals</TabsTrigger>}
           </TabsList>
 
           <TabsContent value="billing" className="space-y-6 mt-4">
               <FinanceStats stats={stats} />
-              <StudentFinanceList 
-                  students={financials.map(f => f.student)} 
+              <StudentFinanceList
+                  students={financials.map(f => f.student)}
                   financials={financials}
                   classes={classes}
                   onRecordPayment={handleRecordPayment}
@@ -1011,7 +1018,19 @@ const FinancePage = () => {
               />
           </TabsContent>
 
-          {isAdmin && (
+          <TabsContent value="certificates" className="mt-4">
+              <CertificateFeesPanel />
+          </TabsContent>
+
+          <TabsContent value="consultancy" className="mt-4">
+              <ConsultancyPanel />
+          </TabsContent>
+
+          <TabsContent value="other-income" className="mt-4">
+              <OtherIncomePanel />
+          </TabsContent>
+
+          {(isAdmin || isFinance) && (
             <TabsContent value="withdrawals" className="mt-4">
                 <WithdrawalApprovalList />
             </TabsContent>

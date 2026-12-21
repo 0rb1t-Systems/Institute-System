@@ -23,7 +23,7 @@ const cors = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
 
-const CREATABLE_ROLES = ['student', 'staff', 'instructor', 'admin', 'affiliate'] as const
+const CREATABLE_ROLES = ['student', 'staff', 'instructor', 'admin', 'affiliate', 'finance', 'registrar'] as const
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -185,7 +185,7 @@ Deno.serve(async (req) => {
       return json({ error: 'fixed_fee_amount must be greater than 0 for fixed-fee instructors' }, 400)
     }
     if (!CREATABLE_ROLES.includes(role as (typeof CREATABLE_ROLES)[number])) {
-      return json({ error: 'Invalid role. Use student | staff | instructor | admin | affiliate' }, 400)
+      return json({ error: 'Invalid role. Use student | staff | instructor | admin | affiliate | finance | registrar' }, 400)
     }
     // Platform role is never creatable via tenant user management
     if (role === 'super_admin' || caller.role === 'super_admin') {

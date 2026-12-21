@@ -42,12 +42,14 @@ const chartTooltipStyle = {
 const PAYMENT_KIND = {
   registration: 'registration',
   tuition: 'tuition',
+  certificate: 'certificate',
   other: 'other',
 } as const;
 
 const PAYMENT_KIND_LABEL = {
   registration: 'Registration',
   tuition: 'Tuition / Class Fee',
+  certificate: 'Certificate Fee',
   other: 'Other',
 };
 
@@ -65,6 +67,7 @@ const isCompletedPayment = (p) => {
  */
 const inferPaymentKind = (p) => {
   if (p?.is_registration_fee === true) return PAYMENT_KIND.registration;
+  if (p?.is_certificate_fee === true) return PAYMENT_KIND.certificate;
   const note = String(p?.notes ?? p?.note ?? '').trim();
   if (/^\d{4}-\d{2}/.test(note)) return PAYMENT_KIND.tuition;
   return PAYMENT_KIND.other;
@@ -86,6 +89,7 @@ const paymentKindLabel = (kind) => PAYMENT_KIND_LABEL[kind] || PAYMENT_KIND_LABE
 const kindBadgeClass = (kind) => {
   if (kind === PAYMENT_KIND.registration) return 'bg-[var(--ds-warning-bg,#FFF7ED)] text-[var(--ds-warning,#C2410C)] border-[var(--ds-warning,#C2410C)]/30';
   if (kind === PAYMENT_KIND.tuition) return 'bg-[var(--ds-info-bg,#EFF6FF)] text-[var(--ds-info,#2563EB)] border-[var(--ds-info,#2563EB)]/30';
+  if (kind === PAYMENT_KIND.certificate) return 'bg-[var(--ds-primary-soft,#ECFDF5)] text-[var(--ds-accent,#1F8A5B)] border-[var(--ds-accent,#1F8A5B)]/30';
   return 'bg-[var(--ds-surface-muted,#F7FAF8)] text-[var(--ds-text-secondary,#5B6B61)] border-[var(--ds-border,#DDE5DF)]';
 };
 

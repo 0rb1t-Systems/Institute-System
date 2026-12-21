@@ -64,6 +64,8 @@ const Header = () => {
       case 'student':
         return '/student/profile';
       case 'staff':
+      case 'finance':
+      case 'registrar':
         return '/staff/profile';
       case 'affiliate':
         return '/affiliate/profile';

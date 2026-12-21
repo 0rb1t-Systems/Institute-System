@@ -4953,4 +4953,290 @@ export const updateDocumentRequest = async (_id = undefined, _updates = undefine
   throw notReady('Documents')
 }
 
+// =====================================================================
+// Finance module upgrade — consultancy, other income, expenses, payroll,
+// certificate fee (program-level).
+// =====================================================================
+
+// --- Consultancy ---
+export const getConsultancyEngagements = async () => {
+  const { data, error } = await supabase
+    .from('consultancy_engagements')
+    .select('*')
+    .order('created_at', { ascending: false })
+  if (error) throw error
+  return data || []
+}
+
+export const createConsultancyEngagement = async (payload) => {
+  const me = await getMyProfile()
+  const row = {
+    institution_id: me.institution_id,
+    client_name: payload.client_name,
+    program_name: payload.program_name,
+    instructor_id: payload.instructor_id || null,
+    billing_type: payload.billing_type || 'monthly',
+    monthly_rate: Number(payload.monthly_rate) || 0,
+    unit_rate: Number(payload.unit_rate) || 0,
+    quantity: Number(payload.quantity) || 0,
+    fixed_amount: Number(payload.fixed_amount) || 0,
+    start_month: payload.start_month || null,
+    end_month: payload.end_month || null,
+    status: payload.status || 'active',
+    notes: payload.notes || null,
+    created_by: me.id,
+  }
+  const { data, error } = await supabase.from('consultancy_engagements').insert(row).select().single()
+  if (error) throw error
+  return data
+}
+
+export const updateConsultancyEngagement = async (id, updates) => {
+  const { data, error } = await supabase
+    .from('consultancy_engagements')
+    .update(updates)
+    .eq('id', id)
+    .select()
+    .single()
+  if (error) throw error
+  return data
+}
+
+export const deleteConsultancyEngagement = async (id) => {
+  const { error } = await supabase.from('consultancy_engagements').delete().eq('id', id)
+  if (error) throw error
+  return true
+}
+
+export const getConsultancyPayments = async () => {
+  const { data, error } = await supabase
+    .from('consultancy_payments')
+    .select('*')
+    .order('paid_at', { ascending: false })
+  if (error) throw error
+  return data || []
+}
+
+export const createConsultancyPayment = async (payload) => {
+  const me = await getMyProfile()
+  const amount = Number(payload.amount)
+  if (!Number.isFinite(amount) || amount <= 0) throw new Error('INVALID_AMOUNT')
+  const row = {
+    institution_id: me.institution_id,
+    engagement_id: payload.engagement_id,
+    amount,
+    method: payload.method || 'cash',
+    note: payload.note || null,
+    recorded_by: me.id,
+  }
+  const { data, error } = await supabase.from('consultancy_payments').insert(row).select().single()
+  if (error) throw error
+  return data
+}
+
+// --- Other income ---
+export const getOtherIncome = async () => {
+  const { data, error } = await supabase
+    .from('other_income')
+    .select('*')
+    .order('transaction_date', { ascending: false })
+  if (error) throw error
+  return data || []
+}
+
+export const createOtherIncome = async (payload) => {
+  const me = await getMyProfile()
+  const amount = Number(payload.amount)
+  if (!Number.isFinite(amount) || amount <= 0) throw new Error('INVALID_AMOUNT')
+  const row = {
+    institution_id: me.institution_id,
+    source: payload.source,
+    category: payload.category || null,
+    amount,
+    transaction_date: payload.transaction_date || new Date().toISOString().slice(0, 10),
+    method: payload.method || 'cash',
+    reference: payload.reference || null,
+    description: payload.description || null,
+    recorded_by: me.id,
+  }
+  const { data, error } = await supabase.from('other_income').insert(row).select().single()
+  if (error) throw error
+  return data
+}
+
+export const deleteOtherIncome = async (id) => {
+  const { error } = await supabase.from('other_income').delete().eq('id', id)
+  if (error) throw error
+  return true
+}
+
+// --- Expenses ---
+export const getExpenses = async () => {
+  const { data, error } = await supabase
+    .from('expenses')
+    .select('*')
+    .order('assigned_month', { ascending: false })
+  if (error) throw error
+  return data || []
+}
+
+export const createExpense = async (payload) => {
+  const me = await getMyProfile()
+  const amount = Number(payload.amount)
+  if (!Number.isFinite(amount) || amount <= 0) throw new Error('INVALID_AMOUNT')
+  const row = {
+    institution_id: me.institution_id,
+    category: payload.category,
+    assigned_month: payload.assigned_month,
+    payee: payload.payee || null,
+    amount,
+    description: payload.description || null,
+    receipt_url: payload.receipt_url || null,
+    payment_date: payload.payment_date || null,
+    status: payload.status || 'due',
+    is_recurring: Boolean(payload.is_recurring),
+    recorded_by: me.id,
+  }
+  const { data, error } = await supabase.from('expenses').insert(row).select().single()
+  if (error) throw error
+  return data
+}
+
+export const updateExpense = async (id, updates) => {
+  const { data, error } = await supabase.from('expenses').update(updates).eq('id', id).select().single()
+  if (error) throw error
+  return data
+}
+
+export const deleteExpense = async (id) => {
+  const { error } = await supabase.from('expenses').delete().eq('id', id)
+  if (error) throw error
+  return true
+}
+
+export const getExpenseAuditLog = async (expenseId) => {
+  const { data, error } = await supabase
+    .from('expense_audit_log')
+    .select('*')
+    .eq('expense_id', expenseId)
+    .order('changed_at', { ascending: false })
+  if (error) throw error
+  return data || []
+}
+
+// --- Payroll ---
+export const getEmployees = async () => {
+  const { data, error } = await supabase
+    .from('employees')
+    .select('*')
+    .order('full_name', { ascending: true })
+  if (error) throw error
+  return data || []
+}
+
+export const createEmployee = async (payload) => {
+  const me = await getMyProfile()
+  const row = {
+    institution_id: me.institution_id,
+    full_name: payload.full_name,
+    position: payload.position || null,
+    monthly_salary: Number(payload.monthly_salary) || 0,
+    profile_id: payload.profile_id || null,
+    status: payload.status || 'active',
+  }
+  const { data, error } = await supabase.from('employees').insert(row).select().single()
+  if (error) throw error
+  return data
+}
+
+export const updateEmployee = async (id, updates) => {
+  const { data, error } = await supabase.from('employees').update(updates).eq('id', id).select().single()
+  if (error) throw error
+  return data
+}
+
+export const deleteEmployee = async (id) => {
+  const { error } = await supabase.from('employees').delete().eq('id', id)
+  if (error) throw error
+  return true
+}
+
+export const getPayrollRecords = async () => {
+  const { data, error } = await supabase
+    .from('payroll_records')
+    .select('*')
+    .order('period_month', { ascending: false })
+  if (error) throw error
+  return data || []
+}
+
+export const generateMonthlyPayroll = async (periodMonth) => {
+  const me = await getMyProfile()
+  const { data, error } = await supabase.rpc('generate_monthly_payroll', {
+    p_institution_id: me.institution_id,
+    p_period_month: periodMonth,
+  })
+  if (error) throw error
+  return data || []
+}
+
+export const updatePayrollRecord = async (id, updates) => {
+  const { data, error } = await supabase
+    .from('payroll_records')
+    .update(updates)
+    .eq('id', id)
+    .select()
+    .single()
+  if (error) throw error
+  return data
+}
+
+// --- Certificate fee (program-level: diploma/course) ---
+export const setDiplomaCertificateFee = async (diplomaId, amount) => {
+  const { data, error } = await supabase
+    .from('diplomas')
+    .update({ certificate_fee_amount: Number(amount) || 0 })
+    .eq('id', diplomaId)
+    .select()
+    .single()
+  if (error) throw error
+  return data
+}
+
+export const setCourseCertificateFee = async (courseId, amount) => {
+  const { data, error } = await supabase
+    .from('courses')
+    .update({ certificate_fee_amount: Number(amount) || 0 })
+    .eq('id', courseId)
+    .select()
+    .single()
+  if (error) throw error
+  return data
+}
+
+export const createCertificateFeePayment = async ({ enrollment_id, class_id, amount, method, note }) => {
+  const me = await getMyProfile()
+  const amt = Number(amount)
+  if (!Number.isFinite(amt) || amt <= 0) throw new Error('INVALID_AMOUNT')
+  let programId = null
+  if (class_id) {
+    const { data: pid } = await supabase.rpc('class_certificate_program_id', { p_class_id: class_id })
+    programId = pid || null
+  }
+  const row = {
+    institution_id: me.institution_id,
+    enrollment_id,
+    amount: amt,
+    method: method || 'cash',
+    note: note || null,
+    is_certificate_fee: true,
+    certificate_program_id: programId,
+    status: 'completed',
+    recorded_by: me.id,
+  }
+  const { data, error } = await supabase.from('payments').insert(row).select().single()
+  if (error) throw error
+  return data
+}
+
 export { getSupabaseUrl }

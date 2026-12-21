@@ -1,3 +1,6 @@
+# Vercel CLI local project link
+.vercel/
+
 # Dependencies & build
 node_modules/
 frontend/node_modules/
@@ -42,6 +45,9 @@ coverage/
 tmp/
 temp/
 
+
+# Supabase CLI local cache
+supabase/.temp/
 
 # Local nested-repo backup (never push)
 frontend/git-history-backup/

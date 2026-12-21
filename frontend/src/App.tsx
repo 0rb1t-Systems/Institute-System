@@ -70,6 +70,7 @@ import SiteCmsPage from '@/pages/super-admin/SiteCmsPage';
 const StudentsPage = lazy(() => import('@/pages/StudentsPage'));
 const ClassesPage = lazy(() => import('@/pages/ClassesPage'));
 const FinancePage = lazy(() => import('@/pages/FinancePage'));
+const ExpensesPayrollPage = lazy(() => import('@/pages/admin/ExpensesPayrollPage'));
 const AttendanceReportsPage = lazy(() => import('@/pages/AttendanceReportsPage'));
 const StudentAttendancePage = lazy(() => import('@/pages/student/StudentAttendancePage'));
 const CredentialCheckPage = lazy(() => import('@/pages/public/CredentialCheckPage'));
@@ -323,16 +324,17 @@ const App = () => {
             <Route path="/super-admin/profile" element={<Lazy><SuperAdminProfilePage /></Lazy>} />
           </Route>
 
-          <Route element={<ProtectedRoute roles={['admin', 'instructor', 'student', 'staff', 'affiliate']}><MainLayout /></ProtectedRoute>}>
-            <Route path="/dashboard" element={<ProtectedRoute roles={['admin', 'staff']}><DashboardPage /></ProtectedRoute>} />
+          <Route element={<ProtectedRoute roles={['admin', 'instructor', 'student', 'staff', 'affiliate', 'finance', 'registrar']}><MainLayout /></ProtectedRoute>}>
+            <Route path="/dashboard" element={<ProtectedRoute roles={['admin', 'staff', 'finance', 'registrar']}><DashboardPage /></ProtectedRoute>} />
             <Route path="/admin/users" element={<ProtectedRoute roles={['admin']}><UserManagementPage /></ProtectedRoute>} />
             <Route path="/admin/instructors" element={<ProtectedRoute roles={['admin', 'staff']}><InstructorsPage /></ProtectedRoute>} />
             <Route path="/admin/profile" element={<ProtectedRoute roles={['admin']}><Lazy><AdminProfilePage /></Lazy></ProtectedRoute>} />
             <Route path="/admin/settings" element={<ProtectedRoute roles={['admin']}><Lazy><InstitutionSettingsPage /></Lazy></ProtectedRoute>} />
             <Route path="/admin/certificates/upload" element={<ProtectedRoute roles={['admin']}><RequireTranscriptsCertificates><Lazy><CertificateImportPage /></Lazy></RequireTranscriptsCertificates></ProtectedRoute>} />
             <Route path="/admin/landing" element={<ProtectedRoute roles={['admin']}><Lazy><LandingCustomizePage /></Lazy></ProtectedRoute>} />
-            <Route path="/admin/certificates" element={<ProtectedRoute roles={['admin', 'staff']}><RequireTranscriptsCertificates fallbackTo="/reports"><Navigate to="/reports?tab=certificates" replace /></RequireTranscriptsCertificates></ProtectedRoute>} />
-            <Route path="/admin/grading" element={<ProtectedRoute roles={['admin', 'staff']}><Lazy><AdminExamMarkingPage /></Lazy></ProtectedRoute>} />
+            <Route path="/admin/certificates" element={<ProtectedRoute roles={['admin', 'staff', 'registrar']}><RequireTranscriptsCertificates fallbackTo="/reports"><Navigate to="/reports?tab=certificates" replace /></RequireTranscriptsCertificates></ProtectedRoute>} />
+            <Route path="/admin/grading" element={<ProtectedRoute roles={['admin', 'staff', 'registrar']}><Lazy><AdminExamMarkingPage /></Lazy></ProtectedRoute>} />
+            <Route path="/admin/expenses-payroll" element={<ProtectedRoute roles={['admin', 'staff', 'finance']}><Lazy><ExpensesPayrollPage /></Lazy></ProtectedRoute>} />
 
             <Route path="/instructor/dashboard" element={<ProtectedRoute roles={['instructor']}><InstructorDashboard /></ProtectedRoute>} />
             <Route path="/instructor/profile" element={<ProtectedRoute roles={['instructor']}><InstructorProfilePage /></ProtectedRoute>} />
@@ -341,31 +343,31 @@ const App = () => {
             <Route path="/instructor/withdrawals" element={<ProtectedRoute roles={['instructor']}><Navigate to="/instructor/earnings" replace /></ProtectedRoute>} />
             <Route path="/instructor/id-card" element={<ProtectedRoute roles={['instructor']}><Lazy><InstructorIdPage /></Lazy></ProtectedRoute>} />
 
-            <Route path="/assignments" element={<ProtectedRoute roles={['admin', 'instructor', 'staff']}><Lazy><AssignmentsPage /></Lazy></ProtectedRoute>} />
+            <Route path="/assignments" element={<ProtectedRoute roles={['admin', 'instructor', 'staff', 'registrar']}><Lazy><AssignmentsPage /></Lazy></ProtectedRoute>} />
             <Route path="/assignments/ratings/:evaluationId/feedback" element={<ProtectedRoute roles={['admin', 'staff']}><Lazy><RatingFeedbackPage /></Lazy></ProtectedRoute>} />
-            <Route path="/assignments/:assignmentId/grading" element={<ProtectedRoute roles={['admin', 'instructor', 'staff']}><Lazy><AssignmentGradingPage /></Lazy></ProtectedRoute>} />
+            <Route path="/assignments/:assignmentId/grading" element={<ProtectedRoute roles={['admin', 'instructor', 'staff', 'registrar']}><Lazy><AssignmentGradingPage /></Lazy></ProtectedRoute>} />
             <Route path="/ratings" element={<Navigate to="/assignments" replace />} />
             <Route path="/ratings/:evaluationId/feedback" element={<ProtectedRoute roles={['admin', 'staff']}><Lazy><RatingFeedbackPage /></Lazy></ProtectedRoute>} />
-            <Route path="/gradebook" element={<ProtectedRoute roles={['admin', 'instructor', 'staff']}><Lazy><GradebookPage /></Lazy></ProtectedRoute>} />
-            <Route path="/examinations" element={<ProtectedRoute roles={['admin', 'instructor', 'staff']}><Lazy><ExaminationsPage /></Lazy></ProtectedRoute>} />
-            <Route path="/examinations/:examId/grading" element={<ProtectedRoute roles={['admin', 'instructor', 'staff']}><Lazy><ExamGradingPage /></Lazy></ProtectedRoute>} />
+            <Route path="/gradebook" element={<ProtectedRoute roles={['admin', 'instructor', 'staff', 'registrar']}><Lazy><GradebookPage /></Lazy></ProtectedRoute>} />
+            <Route path="/examinations" element={<ProtectedRoute roles={['admin', 'instructor', 'staff', 'registrar']}><Lazy><ExaminationsPage /></Lazy></ProtectedRoute>} />
+            <Route path="/examinations/:examId/grading" element={<ProtectedRoute roles={['admin', 'instructor', 'staff', 'registrar']}><Lazy><ExamGradingPage /></Lazy></ProtectedRoute>} />
 
-            <Route path="/staff/profile" element={<ProtectedRoute roles={['staff']}><StaffProfilePage /></ProtectedRoute>} />
-            <Route path="/staff/id-card" element={<ProtectedRoute roles={['staff']}><Lazy><StaffIdPage /></Lazy></ProtectedRoute>} />
+            <Route path="/staff/profile" element={<ProtectedRoute roles={['staff', 'finance', 'registrar']}><StaffProfilePage /></ProtectedRoute>} />
+            <Route path="/staff/id-card" element={<ProtectedRoute roles={['staff', 'finance', 'registrar']}><Lazy><StaffIdPage /></Lazy></ProtectedRoute>} />
             <Route path="/affiliate" element={<ProtectedRoute roles={['admin', 'staff', 'affiliate']}><Lazy><AffiliatePage /></Lazy></ProtectedRoute>} />
             <Route path="/affiliate/earnings" element={<ProtectedRoute roles={['affiliate']}><Lazy><AffiliateEarningsPage /></Lazy></ProtectedRoute>} />
             <Route path="/affiliate/profile" element={<ProtectedRoute roles={['affiliate']}><StaffProfilePage /></ProtectedRoute>} />
 
-            <Route path="/students" element={<ProtectedRoute roles={['admin', 'staff']}><Lazy><StudentsPage /></Lazy></ProtectedRoute>} />
-            <Route path="/students/forms" element={<ProtectedRoute roles={['admin', 'staff']}><Lazy><OnlineFormsPage /></Lazy></ProtectedRoute>} />
-            <Route path="/classes" element={<ProtectedRoute roles={['admin', 'staff']}><Lazy><ClassesPage /></Lazy></ProtectedRoute>} />
-            <Route path="/courses" element={<ProtectedRoute roles={['admin', 'staff']}><CoursesPage /></ProtectedRoute>} />
-            <Route path="/finance" element={<ProtectedRoute roles={['admin', 'staff']}><Lazy><FinancePage /></Lazy></ProtectedRoute>} />
-            {/* PRD Permission Matrix: Reports Center = Admin + Staff only */}
-            <Route path="/reports" element={<ProtectedRoute roles={['admin', 'staff']}><Lazy><ReportsPage /></Lazy></ProtectedRoute>} />
-            <Route path="/attendance" element={<ProtectedRoute roles={['admin', 'instructor', 'staff']}><AttendancePage /></ProtectedRoute>} />
-            <Route path="/attendance/reports" element={<ProtectedRoute roles={['admin', 'instructor', 'staff']}><Lazy><AttendanceReportsPage /></Lazy></ProtectedRoute>} />
-            <Route path="/certificate/:certificateId" element={<ProtectedRoute roles={['admin', 'instructor', 'staff']}><RequireTranscriptsCertificates><Lazy><CertificatePage /></Lazy></RequireTranscriptsCertificates></ProtectedRoute>} />
+            <Route path="/students" element={<ProtectedRoute roles={['admin', 'staff', 'registrar']}><Lazy><StudentsPage /></Lazy></ProtectedRoute>} />
+            <Route path="/students/forms" element={<ProtectedRoute roles={['admin', 'staff', 'registrar']}><Lazy><OnlineFormsPage /></Lazy></ProtectedRoute>} />
+            <Route path="/classes" element={<ProtectedRoute roles={['admin', 'staff', 'registrar']}><Lazy><ClassesPage /></Lazy></ProtectedRoute>} />
+            <Route path="/courses" element={<ProtectedRoute roles={['admin', 'staff', 'registrar']}><CoursesPage /></ProtectedRoute>} />
+            <Route path="/finance" element={<ProtectedRoute roles={['admin', 'staff', 'finance']}><Lazy><FinancePage /></Lazy></ProtectedRoute>} />
+            {/* PRD Permission Matrix: Reports Center = Admin + Staff + Finance + Registrar (tabs filtered per-role inside ReportsPage) */}
+            <Route path="/reports" element={<ProtectedRoute roles={['admin', 'staff', 'finance', 'registrar']}><Lazy><ReportsPage /></Lazy></ProtectedRoute>} />
+            <Route path="/attendance" element={<ProtectedRoute roles={['admin', 'instructor', 'staff', 'registrar']}><AttendancePage /></ProtectedRoute>} />
+            <Route path="/attendance/reports" element={<ProtectedRoute roles={['admin', 'instructor', 'staff', 'registrar']}><Lazy><AttendanceReportsPage /></Lazy></ProtectedRoute>} />
+            <Route path="/certificate/:certificateId" element={<ProtectedRoute roles={['admin', 'instructor', 'staff', 'registrar']}><RequireTranscriptsCertificates><Lazy><CertificatePage /></Lazy></RequireTranscriptsCertificates></ProtectedRoute>} />
 
             <Route path="/student/dashboard" element={<ProtectedRoute roles={['student']}><StudentDashboard /></ProtectedRoute>} />
             <Route path="/student/profile" element={<ProtectedRoute roles={['student']}><StudentProfilePage /></ProtectedRoute>} />

@@ -72,6 +72,12 @@ const LIGHT_SECONDARY_KEYS = [
   'ratingEvaluations',
   'ratingQuestions',
   'ratingResponses',
+  'consultancyEngagements',
+  'consultancyPayments',
+  'otherIncome',
+  'expenses',
+  'employees',
+  'payrollRecords',
 ];
 /** Multi-thousand-row tenants: defer so Mark Attendance / Finance stay responsive. */
 const HEAVY_SECONDARY_KEYS = [
@@ -107,6 +113,12 @@ const FETCHERS = {
   certificates: api.getAllCertificates,
   transcripts: api.getTranscripts,
   generalRegistrations: api.getGeneralRegistrations,
+  consultancyEngagements: api.getConsultancyEngagements,
+  consultancyPayments: api.getConsultancyPayments,
+  otherIncome: api.getOtherIncome,
+  expenses: api.getExpenses,
+  employees: api.getEmployees,
+  payrollRecords: api.getPayrollRecords,
 };
 
 /**
@@ -136,6 +148,12 @@ const MUTATION_SCOPES = {
   rating: ['ratingEvaluations', 'ratingQuestions', 'ratingResponses'],
   certificate: ['certificates'],
   transcript: ['transcripts', 'gradebookEntries'],
+  consultancy: ['consultancyEngagements', 'consultancyPayments'],
+  otherIncome: ['otherIncome'],
+  expense: ['expenses'],
+  employee: ['employees'],
+  payroll: ['payrollRecords', 'employees'],
+  certificateFee: ['diplomas', 'courses', 'payments'],
   none: [],
 };
 
@@ -194,6 +212,12 @@ export const DataProvider = ({ children }) => {
   const [transcripts, setTranscripts] = useState([]);
   const [affiliateSettlements, setAffiliateSettlements] = useState([]);
   const [generalRegistrations, setGeneralRegistrations] = useState([]);
+  const [consultancyEngagements, setConsultancyEngagements] = useState([]);
+  const [consultancyPayments, setConsultancyPayments] = useState([]);
+  const [otherIncome, setOtherIncome] = useState([]);
+  const [expenses, setExpenses] = useState([]);
+  const [employees, setEmployees] = useState([]);
+  const [payrollRecords, setPayrollRecords] = useState([]);
 
   // Remaining stubs — frozen so they never invalidate consumer memos.
   // Attendance is fetched per-page, never held globally.
@@ -238,6 +262,12 @@ export const DataProvider = ({ children }) => {
     transcripts: setTranscripts,
     affiliateSettlements: setAffiliateSettlements,
     generalRegistrations: setGeneralRegistrations,
+    consultancyEngagements: setConsultancyEngagements,
+    consultancyPayments: setConsultancyPayments,
+    otherIncome: setOtherIncome,
+    expenses: setExpenses,
+    employees: setEmployees,
+    payrollRecords: setPayrollRecords,
   }).current;
 
   /**
@@ -540,6 +570,34 @@ export const DataProvider = ({ children }) => {
       updatePaymentData: (id, d) => runMutation('payment', () => api.updatePayment(id, d)),
       deletePaymentData: (id) => runMutation('payment', () => api.deletePayment(id)),
 
+      // --- Finance module upgrade ---
+      addConsultancyEngagement: (d) => runMutation('consultancy', () => api.createConsultancyEngagement(d)),
+      updateConsultancyEngagementData: (id, d) =>
+        runMutation('consultancy', () => api.updateConsultancyEngagement(id, d)),
+      deleteConsultancyEngagementData: (id) =>
+        runMutation('consultancy', () => api.deleteConsultancyEngagement(id)),
+      addConsultancyPayment: (d) => runMutation('consultancy', () => api.createConsultancyPayment(d)),
+
+      addOtherIncome: (d) => runMutation('otherIncome', () => api.createOtherIncome(d)),
+      deleteOtherIncomeData: (id) => runMutation('otherIncome', () => api.deleteOtherIncome(id)),
+
+      addExpense: (d) => runMutation('expense', () => api.createExpense(d)),
+      updateExpenseData: (id, d) => runMutation('expense', () => api.updateExpense(id, d)),
+      deleteExpenseData: (id) => runMutation('expense', () => api.deleteExpense(id)),
+
+      addEmployee: (d) => runMutation('employee', () => api.createEmployee(d)),
+      updateEmployeeData: (id, d) => runMutation('employee', () => api.updateEmployee(id, d)),
+      deleteEmployeeData: (id) => runMutation('employee', () => api.deleteEmployee(id)),
+
+      generatePayroll: (periodMonth) => runMutation('payroll', () => api.generateMonthlyPayroll(periodMonth)),
+      updatePayrollRecordData: (id, d) => runMutation('payroll', () => api.updatePayrollRecord(id, d)),
+
+      setDiplomaCertificateFee: (diplomaId, amount) =>
+        runMutation('certificateFee', () => api.setDiplomaCertificateFee(diplomaId, amount)),
+      setCourseCertificateFee: (courseId, amount) =>
+        runMutation('certificateFee', () => api.setCourseCertificateFee(courseId, amount)),
+      recordCertificateFeePayment: (d) => runMutation('certificateFee', () => api.createCertificateFeePayment(d)),
+
       saveAssignment: (assignmentData) =>
         runMutation('assignment', async () =>
           assignmentData.id
@@ -719,6 +777,12 @@ export const DataProvider = ({ children }) => {
       notifications,
       generalRegistrations,
       documentRequests,
+      consultancyEngagements,
+      consultancyPayments,
+      otherIncome,
+      expenses,
+      employees,
+      payrollRecords,
       loading,
       error,
       getNextPaymentMonth,
@@ -753,6 +817,12 @@ export const DataProvider = ({ children }) => {
       notifications,
       generalRegistrations,
       documentRequests,
+      consultancyEngagements,
+      consultancyPayments,
+      otherIncome,
+      expenses,
+      employees,
+      payrollRecords,
       loading,
       error,
       getNextPaymentMonth,
