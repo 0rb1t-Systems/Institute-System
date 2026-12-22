@@ -6,7 +6,9 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { BadgeCheck, Loader2, CheckCircle, AlertCircle, Search, Layout, ChevronDown, Check } from 'lucide-react';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
+import { BadgeCheck, Loader2, CheckCircle, AlertCircle, Search, Layout, ChevronDown, Check, Receipt } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -40,6 +42,7 @@ import {
 import CertificateCanvas from '@/components/certificates/CertificateCanvas';
 import { useAuth } from '@/contexts/AuthContext';
 import { useData } from '@/contexts/DataContext';
+import { formatCurrency } from '@/lib/utils';
 import {
   getCertificateFooterText,
   getInstitutionAccent,
@@ -164,13 +167,22 @@ function CertificateThumb({ data }: { data: CertificateRenderData }) {
  */
 const CertificateAutoGenerate = ({ onGenerationComplete }) => {
   const { institution } = useAuth();
-  const { students: contextStudents, classes: contextClasses, enrollments: contextEnrollments = [] } = useData();
+  const {
+    students: contextStudents,
+    classes: contextClasses,
+    enrollments: contextEnrollments = [],
+    recordCertificateFeePayment,
+  } = useData();
   const { toast } = useToast();
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [result, setResult] = useState(null);
   const [mode, setMode] = useState('all'); // all | selected
   const [eligibilityRows, setEligibilityRows] = useState([]);
+  const [showDetails, setShowDetails] = useState(false);
+  const [payTarget, setPayTarget] = useState(null);
+  const [payAmount, setPayAmount] = useState('');
+  const [paying, setPaying] = useState(false);
   const [selectedStudent, setSelectedStudent] = useState('');
   const [selectedClass, setSelectedClass] = useState('all');
   const [selectedEnrollmentIds, setSelectedEnrollmentIds] = useState([]);
@@ -332,6 +344,26 @@ const CertificateAutoGenerate = ({ onGenerationComplete }) => {
     setEligibilityRows(rows || []);
   };
 
+  const handleCollectFee = async () => {
+    if (!payTarget) return;
+    setPaying(true);
+    try {
+      await recordCertificateFeePayment({
+        enrollment_id: payTarget.enrollment_id,
+        class_id: payTarget.class_id,
+        amount: payAmount,
+      });
+      toast({ title: 'Payment recorded', description: 'Certificate fee collected.' });
+      setPayTarget(null);
+      setPayAmount('');
+      await reloadEligibility();
+    } catch (err) {
+      notify.error(err, { context: 'CertificateAutoGenerate - collectFee', fallback: MESSAGES.UNEXPECTED });
+    } finally {
+      setPaying(false);
+    }
+  };
+
   // Debounce eligibility RPC so rapid class/student changes don't stack requests.
   useEffect(() => {
     let cancelled = false;
@@ -400,6 +432,21 @@ const CertificateAutoGenerate = ({ onGenerationComplete }) => {
     () => (eligibilityRows || []).filter((r) => r?.eligible !== true).length,
     [eligibilityRows],
   );
+
+  // Unfiltered-by-eligibility view for the "Fee & eligibility" breakdown table
+  // (mockup columns: Student / Class / Fee / Paid / Eligibility / action).
+  const detailRows = useMemo(() => {
+    return (eligibilityRows || []).filter((row) => {
+      const student = studentById[row.student_id];
+      const cls = classById[row.class_id];
+      if (search.trim()) {
+        const q = search.trim().toLowerCase();
+        const hay = `${student?.name || ''} ${student?.student_code || ''} ${cls?.name || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [eligibilityRows, search, studentById, classById]);
 
   const toggleEnrollment = (id) => {
     setSelectedEnrollmentIds((prev) =>
@@ -686,11 +733,81 @@ const CertificateAutoGenerate = ({ onGenerationComplete }) => {
           )}
 
           {mode === 'all' && (
-            <p className="text-sm text-[var(--ds-text-secondary,#5B6B61)]">
-              {loadingMeta
-                ? 'Checking…'
-                : `${eligibleEnrollments.length} ready · ${ineligibleCount} not ready`}
-            </p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm text-[var(--ds-text-secondary,#5B6B61)]">
+                {loadingMeta
+                  ? 'Checking…'
+                  : `${eligibleEnrollments.length} ready · ${ineligibleCount} not ready`}
+              </p>
+              <Button type="button" size="sm" variant="ghost" onClick={() => setShowDetails((v) => !v)}>
+                <Receipt className="mr-1.5 h-3.5 w-3.5" />
+                {showDetails ? 'Hide fee details' : 'Fee & eligibility details'}
+              </Button>
+            </div>
+          )}
+
+          {showDetails && (
+            <div className="overflow-x-auto rounded-[var(--ds-radius-md,8px)] border border-[var(--ds-border,#DDE5DF)]">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Student</TableHead>
+                    <TableHead>Class</TableHead>
+                    <TableHead>Fee</TableHead>
+                    <TableHead>Eligibility</TableHead>
+                    <TableHead className="text-right">Action</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {detailRows.map((r) => (
+                    <TableRow key={r.enrollment_id}>
+                      <TableCell>{studentById[r.student_id]?.name || '-'}</TableCell>
+                      <TableCell>{classById[r.class_id]?.name || '-'}</TableCell>
+                      <TableCell>{formatCurrency(r.certificate_fee_amount || 0)}</TableCell>
+                      <TableCell>
+                        <Badge
+                          variant="outline"
+                          className={
+                            r.already_issued || r.eligible
+                              ? 'border-[var(--ds-accent,#1F8A5B)]/30 text-[var(--ds-accent,#1F8A5B)]'
+                              : 'border-[var(--ds-warning,#F59E0B)]/30 text-[var(--ds-warning,#F59E0B)]'
+                          }
+                        >
+                          {r.already_issued
+                            ? 'Issued'
+                            : r.eligible
+                              ? 'Eligible'
+                              : !r.fee_cleared
+                                ? 'Fee due'
+                                : 'Grades pending'}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {!r.already_issued && !r.fee_cleared && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              setPayTarget(r);
+                              setPayAmount(String(r.certificate_fee_amount || ''));
+                            }}
+                          >
+                            Collect fee
+                          </Button>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                  {!loadingMeta && detailRows.length === 0 && (
+                    <TableRow>
+                      <TableCell colSpan={5} className="py-6 text-center text-sm text-[var(--ds-text-tertiary,#8A978E)]">
+                        No enrollments found.
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </div>
           )}
 
           <Button
@@ -755,6 +872,29 @@ const CertificateAutoGenerate = ({ onGenerationComplete }) => {
             </Button>
             <Button onClick={handleGenerate}>
               Confirm
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!payTarget} onOpenChange={(open) => !open && setPayTarget(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Collect certificate fee</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label>Amount</Label>
+            <Input
+              type="number"
+              min="0"
+              step="0.01"
+              value={payAmount}
+              onChange={(e) => setPayAmount(e.target.value)}
+            />
+          </div>
+          <DialogFooter>
+            <Button onClick={handleCollectFee} disabled={paying}>
+              {paying ? 'Recording...' : 'Record payment'}
             </Button>
           </DialogFooter>
         </DialogContent>
