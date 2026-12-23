@@ -193,7 +193,13 @@ const ProtectedRoute = ({ children, roles }) => {
     return <TenantLandingRedirect institution={institution} role={user.role} />;
   }
 
-  if (roles && !roles.includes(user.role)) {
+  // Dual-role: a staff/registrar flagged is_affiliate may also reach affiliate-only routes.
+  const hasAccess =
+    !roles ||
+    roles.includes(user.role) ||
+    (roles.includes('affiliate') && !!user.is_affiliate && (user.role === 'staff' || user.role === 'registrar'));
+
+  if (roles && !hasAccess) {
     let target = '/dashboard';
     if (user.role === 'super_admin') target = '/super-admin';
     else if (user.role === 'student') target = '/student/dashboard';

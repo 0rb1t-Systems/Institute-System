@@ -243,14 +243,23 @@ function mapSettlement(row, ctx: any = {}) {
   const classRow = ctx.classById?.[row.class_id]
   const studentId = payment?.student_id ?? row.student_id ?? null
   const student = studentId ? ctx.profileById?.[studentId] : null
+  const engagement = row.consultancy_payment_id ? ctx.engagementByConsultancyPaymentId?.[row.consultancy_payment_id] : null
+  const settlementType =
+    row.settlement_type === 'fixed_fee' ? 'fixed_fee'
+      : row.settlement_type === 'consultancy' ? 'consultancy'
+      : 'commission'
   return {
     ...row,
     instructor_id: row.instructor_id,
     student_id: studentId,
     amount: Number(row.amount),
     rate: Number(row.rate),
-    settlement_type: row.settlement_type === 'fixed_fee' ? 'fixed_fee' : 'commission',
-    class: classRow ? { id: classRow.id, name: classRow.name } : null,
+    settlement_type: settlementType,
+    class: classRow
+      ? { id: classRow.id, name: classRow.name }
+      : engagement
+        ? { id: null, name: `${engagement.client_name} — ${engagement.program_name}` }
+        : null,
     class_id: row.class_id,
     student: student
       ? { id: student.id, name: student.full_name || student.name, student_code: student.student_code || student.email?.split('@')[0]?.toUpperCase() }
@@ -263,15 +272,32 @@ async function enrichSettlements(rows) {
   if (!rows?.length) return []
   const paymentIds = [...new Set(rows.map((r) => r.payment_id).filter(Boolean))]
   const classIds = [...new Set(rows.map((r) => r.class_id).filter(Boolean))]
+  const consultancyPaymentIds = [...new Set(rows.map((r) => r.consultancy_payment_id).filter(Boolean))]
 
-  const [paymentsRes, classesRes] = await Promise.all([
+  const [paymentsRes, classesRes, consultancyPaymentsRes] = await Promise.all([
     paymentIds.length
       ? supabase.from('payments').select('id, amount, enrollment_id').in('id', paymentIds)
       : Promise.resolve({ data: [] }),
     classIds.length
       ? supabase.from('classes').select('id, name').in('id', classIds)
       : Promise.resolve({ data: [] }),
+    consultancyPaymentIds.length
+      ? supabase.from('consultancy_payments').select('id, amount, engagement_id').in('id', consultancyPaymentIds)
+      : Promise.resolve({ data: [] }),
   ])
+
+  const engagementIds = [
+    ...new Set((consultancyPaymentsRes.data || []).map((p) => p.engagement_id).filter(Boolean)),
+  ]
+  const engagementsRes = engagementIds.length
+    ? await supabase.from('consultancy_engagements').select('id, client_name, program_name').in('id', engagementIds)
+    : { data: [] }
+  const engagementById = Object.fromEntries((engagementsRes.data || []).map((e) => [e.id, e]))
+  const engagementByConsultancyPaymentId = Object.fromEntries(
+    (consultancyPaymentsRes.data || [])
+      .filter((p) => engagementById[p.engagement_id])
+      .map((p) => [p.id, engagementById[p.engagement_id]])
+  )
 
   const enrollmentIds = [
     ...new Set((paymentsRes.data || []).map((p) => p.enrollment_id).filter(Boolean)),
@@ -300,7 +326,7 @@ async function enrichSettlements(rows) {
   const classById = Object.fromEntries((classesRes.data || []).map((c) => [c.id, c]))
   const profileById = Object.fromEntries((profilesRes.data || []).map((p) => [p.id, p]))
 
-  return rows.map((r) => mapSettlement(r, { paymentById, classById, profileById }))
+  return rows.map((r) => mapSettlement(r, { paymentById, classById, profileById, engagementByConsultancyPaymentId }))
 }
 
 // --- Session helpers (legacy names kept for AuthContext migration) ---
@@ -4992,9 +5018,19 @@ export const createConsultancyEngagement = async (payload) => {
 }
 
 export const updateConsultancyEngagement = async (id, updates) => {
+  const row: Record<string, any> = { ...updates }
+  if ('instructor_id' in row) row.instructor_id = row.instructor_id || null
+  if ('monthly_rate' in row) row.monthly_rate = Number(row.monthly_rate) || 0
+  if ('fixed_amount' in row) row.fixed_amount = Number(row.fixed_amount) || 0
+  if ('unit_rate' in row) row.unit_rate = Number(row.unit_rate) || 0
+  if ('quantity' in row) row.quantity = Number(row.quantity) || 0
+  if ('start_month' in row) row.start_month = row.start_month || null
+  if ('end_month' in row) row.end_month = row.end_month || null
+  if ('notes' in row) row.notes = row.notes || null
+
   const { data, error } = await supabase
     .from('consultancy_engagements')
-    .update(updates)
+    .update(row)
     .eq('id', id)
     .select()
     .single()
@@ -5060,6 +5096,17 @@ export const createOtherIncome = async (payload) => {
     recorded_by: me.id,
   }
   const { data, error } = await supabase.from('other_income').insert(row).select().single()
+  if (error) throw error
+  return data
+}
+
+export const updateOtherIncome = async (id, updates) => {
+  const row: Record<string, any> = { ...updates }
+  if ('amount' in row) row.amount = Number(row.amount) || 0
+  if ('category' in row) row.category = row.category || null
+  if ('reference' in row) row.reference = row.reference || null
+  if ('description' in row) row.description = row.description || null
+  const { data, error } = await supabase.from('other_income').update(row).eq('id', id).select().single()
   if (error) throw error
   return data
 }
@@ -5181,14 +5228,25 @@ export const generateMonthlyPayroll = async (periodMonth) => {
 }
 
 export const updatePayrollRecord = async (id, updates) => {
+  const row: Record<string, any> = { ...updates }
+  if ('base_salary' in row) row.base_salary = Number(row.base_salary) || 0
+  if ('adjustments' in row) row.adjustments = Number(row.adjustments) || 0
+  if ('deductions' in row) row.deductions = Number(row.deductions) || 0
+  if ('note' in row) row.note = row.note || null
   const { data, error } = await supabase
     .from('payroll_records')
-    .update(updates)
+    .update(row)
     .eq('id', id)
     .select()
     .single()
   if (error) throw error
   return data
+}
+
+export const deletePayrollRecord = async (id) => {
+  const { error } = await supabase.from('payroll_records').delete().eq('id', id)
+  if (error) throw error
+  return true
 }
 
 // --- Certificate fee (program-level: diploma/course) ---

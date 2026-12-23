@@ -40,8 +40,8 @@ export type NavSection = {
 };
 
 /** Grouped nav for sidebar section labels (Pencil Admin Dashboard). Routes unchanged. */
-export function getNavSectionsForRole(role?: string | null): NavSection[] {
-  const items = getNavItemsForRole(role);
+export function getNavSectionsForRole(role?: string | null, isAffiliate?: boolean): NavSection[] {
+  const items = getNavItemsForRole(role, isAffiliate);
   if (!items.length) return [];
 
   if (role === 'admin') {
@@ -73,8 +73,10 @@ export function getNavSectionsForRole(role?: string | null): NavSection[] {
   return [{ label: null, items }];
 }
 
-export function getNavItemsForRole(role?: string | null): NavItem[] {
+export function getNavItemsForRole(role?: string | null, isAffiliate?: boolean): NavItem[] {
   if (!role) return [];
+  /** Dual-role: admin-flagged staff/registrar accounts also earn affiliate commissions. */
+  const affiliateEarningsItem: NavItem = { href: '/affiliate/earnings', icon: DollarSign, label: 'My Affiliate Earnings' };
 
   switch (role) {
     case 'super_admin':
@@ -127,6 +129,7 @@ export function getNavItemsForRole(role?: string | null): NavItem[] {
         { href: '/reports', icon: FileBarChart, label: 'Reports Center' },
         { href: '/staff/id-card', icon: CreditCard, label: 'My ID Card' },
         { href: '/staff/profile', icon: User, label: 'My Profile' },
+        ...(isAffiliate ? [affiliateEarningsItem] : []),
       ];
     case 'finance':
       return [
@@ -151,6 +154,7 @@ export function getNavItemsForRole(role?: string | null): NavItem[] {
         { href: '/reports', icon: FileBarChart, label: 'Reports Center' },
         { href: '/staff/id-card', icon: CreditCard, label: 'My ID Card' },
         { href: '/staff/profile', icon: User, label: 'My Profile' },
+        ...(isAffiliate ? [affiliateEarningsItem] : []),
       ];
     case 'affiliate':
       return [

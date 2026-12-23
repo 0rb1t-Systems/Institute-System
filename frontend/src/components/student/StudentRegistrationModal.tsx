@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/components/ui/use-toast';
-import { isValidEmail } from '@/lib/utils';
+import { isValidEmail, isAffiliateEligibleUser } from '@/lib/utils';
 import { Loader2, Copy, CheckCircle2, UserPlus, Mail, AlertCircle, LogIn } from 'lucide-react';
 import { normalizePhoneNumber, isValidPhoneFormat } from '@/lib/validatePhoneNumber';
 import { cn } from '@/lib/utils';
@@ -33,12 +33,7 @@ const StudentRegistrationModal = ({ isOpen, onClose, onSuccess, classes, users }
     const [phoneError, setPhoneError] = useState('');
 
     const affiliates = useMemo(
-      () =>
-        (users || []).filter(
-          (u) =>
-            u.role === 'affiliate' &&
-            (u.status === 'approved' || u.status === 'active' || !u.status),
-        ),
+      () => (users || []).filter(isAffiliateEligibleUser),
       [users],
     );
     const activeClasses = useMemo(() => classes?.filter(c => c.is_active) || [], [classes]);

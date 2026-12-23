@@ -49,6 +49,7 @@ const InstructorEarningsPage = () => {
       .filter((e) => e.instructor_id === user.id)
       .map((earning) => {
         const isFixed = earning.settlement_type === 'fixed_fee';
+        const isConsultancy = earning.settlement_type === 'consultancy';
         const student =
           earning.student || students.find((s) => s.id === earning.student_id) || null;
         const cls = earning.class || classes.find((c) => c.id === earning.class_id) || null;
@@ -67,14 +68,19 @@ const InstructorEarningsPage = () => {
         return {
           ...earning,
           isFixed,
+          isConsultancy,
           student_id: earning.student_id || student?.id || null,
           studentName: isFixed
             ? 'Class fixed fee'
-            : student?.name || student?.full_name || 'Unknown Student',
+            : isConsultancy
+              ? 'Consultancy fee'
+              : student?.name || student?.full_name || 'Unknown Student',
           studentCode: isFixed
             ? 'FIXED'
-            : student?.student_code || student?.email?.split?.('@')?.[0]?.toUpperCase?.() || 'N/A',
-          className: cls?.name || 'Unknown Class',
+            : isConsultancy
+              ? 'CONSULT'
+              : student?.student_code || student?.email?.split?.('@')?.[0]?.toUpperCase?.() || 'N/A',
+          className: cls?.name || (isConsultancy ? 'Consultancy' : 'Unknown Class'),
           rate,
           paymentAmount,
         };
@@ -119,7 +125,8 @@ const InstructorEarningsPage = () => {
         item.studentName.toLowerCase().includes(searchTerm.toLowerCase()) ||
         item.studentCode.toLowerCase().includes(searchTerm.toLowerCase()) ||
         item.className.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (item.isFixed && 'fixed'.includes(searchTerm.toLowerCase()));
+        (item.isFixed && 'fixed'.includes(searchTerm.toLowerCase())) ||
+        (item.isConsultancy && 'consultancy'.includes(searchTerm.toLowerCase()));
       const matchesClass = classFilter === 'all' || item.class_id === classFilter;
       if (!matchesSearch || !matchesClass) return false;
       if (monthFilter !== 'month') return true;

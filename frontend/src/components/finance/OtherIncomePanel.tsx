@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Trash2 } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Pencil, Trash2 } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { notify, MESSAGES } from '@/lib/notify';
@@ -23,10 +24,13 @@ const emptyForm = {
 
 /** Income management — Other income tab: misc receipts not tied to fees/consultancy. */
 const OtherIncomePanel = () => {
-  const { otherIncome, addOtherIncome, deleteOtherIncomeData } = useData();
+  const { otherIncome, addOtherIncome, updateOtherIncomeData, deleteOtherIncomeData } = useData();
   const { toast } = useToast();
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
+  const [editTarget, setEditTarget] = useState(null);
+  const [editForm, setEditForm] = useState(emptyForm);
+  const [savingEdit, setSavingEdit] = useState(false);
 
   const total = (otherIncome || []).reduce((sum, r) => sum + Number(r.amount || 0), 0);
 
@@ -53,6 +57,33 @@ const OtherIncomePanel = () => {
       toast({ title: 'Deleted' });
     } catch (e) {
       notify.error(e, { context: 'OtherIncomePanel - delete', fallback: MESSAGES.UNEXPECTED });
+    }
+  };
+
+  const openEdit = (row) => {
+    setEditTarget(row);
+    setEditForm({
+      source: row.source || '',
+      category: row.category || '',
+      amount: String(row.amount ?? ''),
+      transaction_date: row.transaction_date || new Date().toISOString().slice(0, 10),
+      method: row.method || 'cash',
+      reference: row.reference || '',
+      description: row.description || '',
+    });
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editTarget) return;
+    setSavingEdit(true);
+    try {
+      await updateOtherIncomeData(editTarget.id, editForm);
+      toast({ title: 'Receipt updated' });
+      setEditTarget(null);
+    } catch (e) {
+      notify.error(e, { context: 'OtherIncomePanel - edit', fallback: MESSAGES.UNEXPECTED });
+    } finally {
+      setSavingEdit(false);
     }
   };
 
@@ -133,9 +164,14 @@ const OtherIncomePanel = () => {
                     <TableCell className="capitalize">{row.method}</TableCell>
                     <TableCell className="text-[var(--ds-accent,#1F8A5B)]">{formatCurrency(row.amount)}</TableCell>
                     <TableCell>
-                      <Button size="icon" variant="ghost" onClick={() => handleDelete(row.id)}>
-                        <Trash2 className="h-4 w-4 text-[var(--ds-danger,#DC2626)]" />
-                      </Button>
+                      <div className="flex items-center gap-1">
+                        <Button size="icon" variant="ghost" onClick={() => openEdit(row)}>
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button size="icon" variant="ghost" onClick={() => handleDelete(row.id)}>
+                          <Trash2 className="h-4 w-4 text-[var(--ds-danger,#DC2626)]" />
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -151,6 +187,53 @@ const OtherIncomePanel = () => {
           </div>
         </CardContent>
       </Card>
+
+      <Dialog open={!!editTarget} onOpenChange={(open) => !open && setEditTarget(null)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Edit other income</DialogTitle></DialogHeader>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label>Source</Label>
+              <Input value={editForm.source} onChange={(e) => setEditForm({ ...editForm, source: e.target.value })} />
+            </div>
+            <div className="space-y-2">
+              <Label>Category</Label>
+              <Input value={editForm.category} onChange={(e) => setEditForm({ ...editForm, category: e.target.value })} placeholder="Optional" />
+            </div>
+            <div className="space-y-2">
+              <Label>Amount</Label>
+              <Input type="number" min="0" step="0.01" value={editForm.amount} onChange={(e) => setEditForm({ ...editForm, amount: e.target.value })} />
+            </div>
+            <div className="space-y-2">
+              <Label>Date</Label>
+              <Input type="date" value={editForm.transaction_date} onChange={(e) => setEditForm({ ...editForm, transaction_date: e.target.value })} />
+            </div>
+            <div className="space-y-2">
+              <Label>Method</Label>
+              <Select value={editForm.method} onValueChange={(v) => setEditForm({ ...editForm, method: v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="cash">Cash</SelectItem>
+                  <SelectItem value="bank">Bank</SelectItem>
+                  <SelectItem value="waafipay">WaafiPay</SelectItem>
+                  <SelectItem value="other">Other</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Reference</Label>
+              <Input value={editForm.reference} onChange={(e) => setEditForm({ ...editForm, reference: e.target.value })} placeholder="Optional" />
+            </div>
+            <div className="space-y-2 sm:col-span-2">
+              <Label>Description</Label>
+              <Input value={editForm.description} onChange={(e) => setEditForm({ ...editForm, description: e.target.value })} placeholder="Optional" />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button onClick={handleSaveEdit} disabled={savingEdit}>{savingEdit ? 'Saving...' : 'Save changes'}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

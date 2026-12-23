@@ -250,7 +250,7 @@ const StudentsPage = () => {
 
     const { students, deleteStudentData, enrollments, classes, courses, diplomas, users, generalRegistrations, payments, refreshKeys } = useData();
     const { user, institution } = useAuth();
-    const canManageStudents = user?.role === 'admin' || user?.role === 'staff';
+    const canManageStudents = user?.role === 'admin' || user?.role === 'staff' || user?.role === 'registrar';
     const canDeleteStudents = user?.role === 'admin';
     const [searchTerm, setSearchTerm] = useState('');
     const { toast } = useToast();

@@ -488,6 +488,19 @@ const UserManagementPage = () => {
     }
   };
 
+  const handleAffiliateToggle = async (user) => {
+    try {
+      await updateProfile(user.id, { is_affiliate: !user.is_affiliate });
+      notify.success(user.is_affiliate ? 'Affiliate earnings disabled.' : 'Affiliate earnings enabled — they keep their current role.');
+      refresh();
+    } catch (error) {
+      notify.error(error, {
+        context: 'UserManagementPage.affiliateToggle',
+        fallback: MESSAGES.UPDATE_FAILED,
+      });
+    }
+  };
+
   const handleStatusToggle = async (user) => {
     const next = user.status === 'suspended' ? 'approved' : 'suspended';
     try {
@@ -537,7 +550,7 @@ const UserManagementPage = () => {
   };
 
   const filteredUsers = users.filter(user => {
-      if (user.role !== 'staff' && user.role !== 'affiliate') return false;
+      if (!STAFF_AFFILIATE_ROLES.some((r) => r.value === user.role)) return false;
 
       const searchLower = searchTerm.toLowerCase();
       const matchName = (user.name || '').toLowerCase().includes(searchLower);
@@ -756,6 +769,17 @@ const UserManagementPage = () => {
                           </TableCell>
                           <TableCell className="text-right">
                             <div className="flex items-center justify-end gap-1">
+                              {(user.role === 'staff' || user.role === 'registrar') && (
+                                <Button
+                                  variant={user.is_affiliate ? 'default' : 'outline'}
+                                  size="sm"
+                                  onClick={() => handleAffiliateToggle(user)}
+                                  className="h-8 px-2 text-xs font-medium"
+                                  title={user.is_affiliate ? 'Disable affiliate earnings on this account' : 'Also let this account earn affiliate commissions'}
+                                >
+                                  {user.is_affiliate ? 'Affiliate: On' : 'Make Affiliate'}
+                                </Button>
+                              )}
                               <Button
                                 variant="ghost"
                                 size="sm"

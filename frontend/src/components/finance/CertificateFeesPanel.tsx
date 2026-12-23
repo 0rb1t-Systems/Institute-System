@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useData } from '@/contexts/DataContext';
 import * as api from '@/lib/api';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -12,6 +12,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { useToast } from '@/components/ui/use-toast';
 import { formatCurrency } from '@/lib/utils';
 import { notify, MESSAGES } from '@/lib/notify';
+import { Pencil, Trash2, ChevronLeft, ChevronRight, Search } from 'lucide-react';
+
+const ITEMS_PER_PAGE = 10;
 
 /** Income management — Certificate fees tab (program-level: diploma/course). */
 const CertificateFeesPanel = () => {
@@ -20,9 +23,12 @@ const CertificateFeesPanel = () => {
     courses,
     classes,
     students,
+    payments,
     setDiplomaCertificateFee,
     setCourseCertificateFee,
     recordCertificateFeePayment,
+    updatePaymentData,
+    deletePaymentData,
   } = useData();
   const { toast } = useToast();
 
@@ -35,6 +41,11 @@ const CertificateFeesPanel = () => {
   const [payTarget, setPayTarget] = useState(null);
   const [payAmount, setPayAmount] = useState('');
   const [paying, setPaying] = useState(false);
+  const [editTarget, setEditTarget] = useState(null);
+  const [editAmount, setEditAmount] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
 
   const programs = programType === 'diploma' ? diplomas : courses;
   const selectedProgram = programs.find((p) => p.id === selectedProgramId) || null;
@@ -60,8 +71,24 @@ const CertificateFeesPanel = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const studentNameFor = (id) => students.find((s) => s.id === id)?.full_name || 'Unknown';
+  const studentNameFor = (id) => students.find((s) => s.id === id)?.full_name || students.find((s) => s.id === id)?.name || 'Unknown';
   const classNameFor = (id) => classes.find((c) => c.id === id)?.name || '-';
+  const feePaymentFor = (r) =>
+    (payments || []).find((p) => p.is_certificate_fee && p.enrollment_id === r.enrollment_id) || null;
+
+  const filteredRows = useMemo(() => {
+    const term = searchTerm.trim().toLowerCase();
+    if (!term) return rows;
+    return rows.filter((r) => {
+      const studentName = studentNameFor(r.student_id).toLowerCase();
+      const className = classNameFor(r.class_id).toLowerCase();
+      return studentName.includes(term) || className.includes(term);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rows, searchTerm, students, classes]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredRows.length / ITEMS_PER_PAGE));
+  const pagedRows = filteredRows.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
 
   const handleSaveFee = async () => {
     if (!selectedProgram) return;
@@ -95,6 +122,32 @@ const CertificateFeesPanel = () => {
       notify.error(e, { context: 'CertificateFeesPanel - collectFee', fallback: MESSAGES.UNEXPECTED });
     } finally {
       setPaying(false);
+    }
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editTarget) return;
+    setSaving(true);
+    try {
+      await updatePaymentData(editTarget.id, { amount: editAmount });
+      toast({ title: 'Payment updated' });
+      setEditTarget(null);
+      setEditAmount('');
+      refreshRows();
+    } catch (e) {
+      notify.error(e, { context: 'CertificateFeesPanel - editFee', fallback: MESSAGES.UNEXPECTED });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDeleteFeePayment = async (payment) => {
+    try {
+      await deletePaymentData(payment.id);
+      toast({ title: 'Payment removed', description: 'Certificate fee is due again for this student.' });
+      refreshRows();
+    } catch (e) {
+      notify.error(e, { context: 'CertificateFeesPanel - deleteFee', fallback: MESSAGES.UNEXPECTED });
     }
   };
 
@@ -160,6 +213,15 @@ const CertificateFeesPanel = () => {
           <CardDescription>
             Fee is required and academic eligibility is checked before a certificate is issued.
           </CardDescription>
+          <div className="relative max-w-sm pt-2">
+            <Search className="absolute left-2.5 top-[1.15rem] h-4 w-4 text-[var(--ds-text-tertiary,#8A978E)]" />
+            <Input
+              placeholder="Search student or class..."
+              className="pl-8"
+              value={searchTerm}
+              onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
+            />
+          </div>
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto rounded-[var(--ds-radius-md,8px)] border border-[var(--ds-border,#DDE5DF)]">
@@ -175,43 +237,68 @@ const CertificateFeesPanel = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {rows.map((r) => (
-                  <TableRow key={r.enrollment_id}>
-                    <TableCell>{studentNameFor(r.student_id)}</TableCell>
-                    <TableCell>{classNameFor(r.class_id)}</TableCell>
-                    <TableCell>{formatCurrency(r.certificate_fee_amount || 0)}</TableCell>
-                    <TableCell>{r.grades_complete ? 'Complete' : 'Incomplete'}</TableCell>
-                    <TableCell>
-                      <Badge
-                        variant="outline"
-                        className={
-                          r.already_issued
-                            ? 'border-[var(--ds-accent,#1F8A5B)]/30 text-[var(--ds-accent,#1F8A5B)]'
-                            : r.eligible
-                              ? 'border-[var(--ds-accent,#1F8A5B)]/30 text-[var(--ds-accent,#1F8A5B)]'
-                              : 'border-[var(--ds-warning,#F59E0B)]/30 text-[var(--ds-warning,#F59E0B)]'
-                        }
-                      >
-                        {r.already_issued ? 'Issued' : r.eligible ? 'Eligible' : r.fee_cleared ? 'Grades pending' : 'Fee due'}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      {!r.already_issued && !r.fee_cleared && (
-                        <Button
-                          size="sm"
+                {pagedRows.map((r) => {
+                  const feePayment = feePaymentFor(r);
+                  return (
+                    <TableRow key={r.enrollment_id}>
+                      <TableCell>{studentNameFor(r.student_id)}</TableCell>
+                      <TableCell>{classNameFor(r.class_id)}</TableCell>
+                      <TableCell>{formatCurrency(r.certificate_fee_amount || 0)}</TableCell>
+                      <TableCell>{r.grades_complete ? 'Complete' : 'Incomplete'}</TableCell>
+                      <TableCell>
+                        <Badge
                           variant="outline"
-                          onClick={() => {
-                            setPayTarget(r);
-                            setPayAmount(String(r.certificate_fee_amount || ''));
-                          }}
+                          className={
+                            r.already_issued
+                              ? 'border-[var(--ds-accent,#1F8A5B)]/30 text-[var(--ds-accent,#1F8A5B)]'
+                              : r.eligible
+                                ? 'border-[var(--ds-accent,#1F8A5B)]/30 text-[var(--ds-accent,#1F8A5B)]'
+                                : 'border-[var(--ds-warning,#F59E0B)]/30 text-[var(--ds-warning,#F59E0B)]'
+                          }
                         >
-                          Collect fee
-                        </Button>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {!loadingRows && rows.length === 0 && (
+                          {r.already_issued ? 'Issued' : r.eligible ? 'Eligible' : r.fee_cleared ? 'Grades pending' : 'Fee due'}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-1">
+                          {!r.already_issued && !r.fee_cleared && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => {
+                                setPayTarget(r);
+                                setPayAmount(String(r.certificate_fee_amount || ''));
+                              }}
+                            >
+                              Collect fee
+                            </Button>
+                          )}
+                          {feePayment && (
+                            <>
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                title="Edit fee payment"
+                                onClick={() => { setEditTarget(feePayment); setEditAmount(String(feePayment.amount || '')); }}
+                              >
+                                <Pencil className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                title="Delete fee payment"
+                                onClick={() => handleDeleteFeePayment(feePayment)}
+                              >
+                                <Trash2 className="h-4 w-4 text-[var(--ds-danger,#DC2626)]" />
+                              </Button>
+                            </>
+                          )}
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+                {!loadingRows && pagedRows.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={6} className="py-6 text-center text-sm text-[var(--ds-text-tertiary,#8A978E)]">
                       No enrollments found.
@@ -221,6 +308,31 @@ const CertificateFeesPanel = () => {
               </TableBody>
             </Table>
           </div>
+          {filteredRows.length > ITEMS_PER_PAGE && (
+            <div className="flex items-center justify-between pt-4">
+              <p className="text-sm text-[var(--ds-text-tertiary,#8A978E)]">
+                Page {currentPage} of {totalPages}
+              </p>
+              <div className="flex items-center gap-2">
+                <Button
+                  size="icon"
+                  variant="outline"
+                  disabled={currentPage <= 1}
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+                <Button
+                  size="icon"
+                  variant="outline"
+                  disabled={currentPage >= totalPages}
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -240,6 +352,27 @@ const CertificateFeesPanel = () => {
           <DialogFooter>
             <Button onClick={handleCollectFee} disabled={paying}>
               {paying ? 'Recording...' : 'Record payment'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!editTarget} onOpenChange={(open) => !open && setEditTarget(null)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Edit certificate fee payment</DialogTitle></DialogHeader>
+          <div className="space-y-2">
+            <Label>Amount</Label>
+            <Input
+              type="number"
+              min="0"
+              step="0.01"
+              value={editAmount}
+              onChange={(e) => setEditAmount(e.target.value)}
+            />
+          </div>
+          <DialogFooter>
+            <Button onClick={handleSaveEdit} disabled={saving}>
+              {saving ? 'Saving...' : 'Save changes'}
             </Button>
           </DialogFooter>
         </DialogContent>

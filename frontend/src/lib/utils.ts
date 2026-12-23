@@ -5,6 +5,16 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
+/**
+ * A user can be picked as a referring affiliate when they hold the
+ * dedicated 'affiliate' role, OR when an admin has flagged a staff/
+ * registrar account as a dual-role affiliate (`is_affiliate`).
+ */
+export const isAffiliateEligibleUser = (u?: any) =>
+  !!u &&
+  (u.role === 'affiliate' || (!!u.is_affiliate && (u.role === 'staff' || u.role === 'registrar'))) &&
+  (u.status === 'approved' || u.status === 'active' || !u.status)
+
 /** Tenant currency defaults — AuthContext syncs these from Institution Settings. */
 let appCurrency = 'USD'
 let appCurrencySymbol: string | null = '$'

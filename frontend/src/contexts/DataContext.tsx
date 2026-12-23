@@ -579,6 +579,7 @@ export const DataProvider = ({ children }) => {
       addConsultancyPayment: (d) => runMutation('consultancy', () => api.createConsultancyPayment(d)),
 
       addOtherIncome: (d) => runMutation('otherIncome', () => api.createOtherIncome(d)),
+      updateOtherIncomeData: (id, d) => runMutation('otherIncome', () => api.updateOtherIncome(id, d)),
       deleteOtherIncomeData: (id) => runMutation('otherIncome', () => api.deleteOtherIncome(id)),
 
       addExpense: (d) => runMutation('expense', () => api.createExpense(d)),
@@ -591,6 +592,7 @@ export const DataProvider = ({ children }) => {
 
       generatePayroll: (periodMonth) => runMutation('payroll', () => api.generateMonthlyPayroll(periodMonth)),
       updatePayrollRecordData: (id, d) => runMutation('payroll', () => api.updatePayrollRecord(id, d)),
+      deletePayrollRecordData: (id) => runMutation('payroll', () => api.deletePayrollRecord(id)),
 
       setDiplomaCertificateFee: (diplomaId, amount) =>
         runMutation('certificateFee', () => api.setDiplomaCertificateFee(diplomaId, amount)),

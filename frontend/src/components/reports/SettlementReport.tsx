@@ -70,9 +70,6 @@ const SettlementReport = () => {
     const totalCollection = filteredPayments.reduce((sum: any, p: any) => sum + Number(p.amount), 0);
     const totalInstructorShare = filteredEarnings.reduce((sum: any, e: any) => sum + Number(e.amount), 0);
     const totalCommissions = filteredCommissions.reduce((sum: any, c: any) => sum + Number(c.amount || 0), 0);
-    // Settlement subtotal: gross tuition/reg/cert collection minus instructor + affiliate
-    // shares ONLY — never subtract these shares again in the institutional result below.
-    const schoolRevenue = totalCollection - totalInstructorShare - totalCommissions;
 
     // Institution-wide income/expense (consultancy, other income, payroll, rent/electric/
     // media/other) are not class-scoped, so they only apply to the "All Classes" view.
@@ -103,6 +100,10 @@ const SettlementReport = () => {
     // Total monthly expenses = Instructor + Affiliate + Payroll + Rent + Electric + Media + Other
     const totalMonthlyExpenses = totalInstructorShare + totalCommissions + totalPayroll + totalOperatingExpenses;
     const institutionalNetResult = grossCollectionAll - totalMonthlyExpenses;
+    // Net School Revenue = Total Gross Collection - Total Monthly expense deductions.
+    // Per-class view has no consultancy/other-income/payroll/operating costs, so this
+    // reduces to tuition collected minus that class's instructor + affiliate shares.
+    const schoolRevenue = institutionalNetResult;
 
     // 5. Group by Class (For Class Summary View)
     const classSummary: any = {};
@@ -456,8 +457,8 @@ const SettlementReport = () => {
                 </span>
               </div>
               <p className="pt-2 text-xs text-[var(--ds-text-tertiary,#8A978E)]">
-                Settlement subtotal above (Net School Revenue) is gross less instructor/affiliate shares
-                only — it is not subtracted again here.
+                Same figure as "Net School Revenue" above — gross collection less every monthly
+                expense (instructor, affiliate, payroll, rent, electricity, media, other).
               </p>
             </CardContent>
           </Card>

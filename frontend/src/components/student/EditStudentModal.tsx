@@ -12,7 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { updateStudentProfile, uploadStudentProfileImage, assignStudentAffiliate } from '@/lib/api';
 import { Loader2, Upload, X } from 'lucide-react';
-import { isValidEmail } from '@/lib/utils';
+import { isValidEmail, isAffiliateEligibleUser } from '@/lib/utils';
 import { normalizePhoneNumber, isValidPhoneFormat } from '@/lib/validatePhoneNumber';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { notify, MESSAGES } from '@/lib/notify';
@@ -38,12 +38,7 @@ const EditStudentModal = ({ student, isOpen, onClose, onSuccess, users = [] }) =
   const [isDragging, setIsDragging] = useState(false);
 
   const affiliates = useMemo(
-    () =>
-      (users || []).filter(
-        (u) =>
-          u.role === 'affiliate' &&
-          (u.status === 'approved' || u.status === 'active' || !u.status),
-      ),
+    () => (users || []).filter(isAffiliateEligibleUser),
     [users],
   );
 

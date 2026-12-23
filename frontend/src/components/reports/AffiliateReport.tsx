@@ -4,7 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import StatCard from '@/components/StatCard';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { formatCurrency, formatDate } from '@/lib/utils';
+import { formatCurrency, formatDate, isAffiliateEligibleUser } from '@/lib/utils';
 import { FileDown, Share2, Users, DollarSign, Wallet, Copy, ListChecks, UserPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import jsPDF from 'jspdf';
@@ -43,11 +43,7 @@ const AffiliateReport = () => {
   const referralLink = `${getTenantBaseUrl(institution)}/register${user?.id ? `?ref=${user.id}` : ''}`;
 
   const eligibleAffiliates = useMemo(() => {
-    return (users || []).filter(
-      (u) =>
-        u.role === 'affiliate' &&
-        (u.status === 'approved' || u.status === 'active' || !u.status),
-    );
+    return (users || []).filter(isAffiliateEligibleUser);
   }, [users]);
 
   const affiliateById = useMemo(() => {

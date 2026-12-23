@@ -43,8 +43,8 @@ const Sidebar = () => {
     </Link>
   );
 
-  const navItems = getNavItemsForRole(user?.role);
-  const navSections = getNavSectionsForRole(user?.role);
+  const navItems = getNavItemsForRole(user?.role, user?.is_affiliate);
+  const navSections = getNavSectionsForRole(user?.role, user?.is_affiliate);
   const activeHref = resolveActiveNavHref(location.pathname, navItems);
   const isActive = (href: string) => href === activeHref;
 

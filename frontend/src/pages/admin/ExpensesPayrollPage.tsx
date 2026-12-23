@@ -13,7 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Trash2, Plus, Repeat } from 'lucide-react';
+import { Trash2, Plus, Repeat, Pencil } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { notify, MESSAGES } from '@/lib/notify';
@@ -60,12 +60,16 @@ const ExpensesPayrollPage = () => {
     deleteEmployeeData,
     generatePayroll,
     updatePayrollRecordData,
+    deletePayrollRecordData,
   } = useData();
   const { toast } = useToast();
 
   // --- Expense register ---
   const [expenseForm, setExpenseForm] = useState(emptyExpenseForm);
   const [savingExpense, setSavingExpense] = useState(false);
+  const [editExpenseTarget, setEditExpenseTarget] = useState(null);
+  const [editExpenseForm, setEditExpenseForm] = useState(emptyExpenseForm);
+  const [savingEditExpense, setSavingEditExpense] = useState(false);
 
   const bookedThisMonth = useMemo(() => {
     const m = currentMonthValue();
@@ -122,10 +126,49 @@ const ExpensesPayrollPage = () => {
     }
   };
 
+  const openEditExpense = (row) => {
+    setEditExpenseTarget(row);
+    setEditExpenseForm({
+      category: row.category,
+      assigned_month: monthKey(row.assigned_month) || currentMonthValue(),
+      payee: row.payee || '',
+      amount: String(row.amount ?? ''),
+      description: row.description || '',
+      payment_date: row.payment_date || '',
+      status: row.status || 'due',
+      is_recurring: !!row.is_recurring,
+    });
+  };
+
+  const handleSaveEditExpense = async () => {
+    if (!editExpenseTarget) return;
+    if (!editExpenseForm.amount || Number(editExpenseForm.amount) <= 0) {
+      toast({ variant: 'destructive', title: 'Invalid amount' });
+      return;
+    }
+    setSavingEditExpense(true);
+    try {
+      await updateExpenseData(editExpenseTarget.id, {
+        ...editExpenseForm,
+        assigned_month: firstOfMonth(editExpenseForm.assigned_month),
+        payment_date: editExpenseForm.payment_date || null,
+      });
+      toast({ title: 'Expense updated' });
+      setEditExpenseTarget(null);
+    } catch (e) {
+      notify.error(e, { context: 'ExpensesPayrollPage - editExpense', fallback: MESSAGES.UNEXPECTED });
+    } finally {
+      setSavingEditExpense(false);
+    }
+  };
+
   // --- Employees ---
   const [employeeForm, setEmployeeForm] = useState({ full_name: '', position: '', monthly_salary: '' });
   const [employeeDialogOpen, setEmployeeDialogOpen] = useState(false);
   const [savingEmployee, setSavingEmployee] = useState(false);
+  const [editEmployeeTarget, setEditEmployeeTarget] = useState(null);
+  const [editEmployeeForm, setEditEmployeeForm] = useState({ full_name: '', position: '', monthly_salary: '' });
+  const [savingEditEmployee, setSavingEditEmployee] = useState(false);
 
   const handleCreateEmployee = async () => {
     if (!employeeForm.full_name) {
@@ -162,9 +205,39 @@ const ExpensesPayrollPage = () => {
     }
   };
 
+  const openEditEmployee = (emp) => {
+    setEditEmployeeTarget(emp);
+    setEditEmployeeForm({
+      full_name: emp.full_name || '',
+      position: emp.position || '',
+      monthly_salary: String(emp.monthly_salary ?? ''),
+    });
+  };
+
+  const handleSaveEditEmployee = async () => {
+    if (!editEmployeeTarget) return;
+    if (!editEmployeeForm.full_name) {
+      toast({ variant: 'destructive', title: 'Name required' });
+      return;
+    }
+    setSavingEditEmployee(true);
+    try {
+      await updateEmployeeData(editEmployeeTarget.id, editEmployeeForm);
+      toast({ title: 'Employee updated' });
+      setEditEmployeeTarget(null);
+    } catch (e) {
+      notify.error(e, { context: 'ExpensesPayrollPage - editEmployee', fallback: MESSAGES.UNEXPECTED });
+    } finally {
+      setSavingEditEmployee(false);
+    }
+  };
+
   // --- Payroll ---
   const [payrollMonth, setPayrollMonth] = useState(currentMonthValue());
   const [generating, setGenerating] = useState(false);
+  const [editPayrollTarget, setEditPayrollTarget] = useState(null);
+  const [editPayrollForm, setEditPayrollForm] = useState({ adjustments: '', deductions: '', note: '' });
+  const [savingEditPayroll, setSavingEditPayroll] = useState(false);
 
   const payrollRowsForMonth = useMemo(
     () => (payrollRecords || []).filter((r) => monthKey(r.period_month) === payrollMonth),
@@ -199,6 +272,38 @@ const ExpensesPayrollPage = () => {
       });
     } catch (e) {
       notify.error(e, { context: 'ExpensesPayrollPage - markPaid', fallback: MESSAGES.UNEXPECTED });
+    }
+  };
+
+  const openEditPayroll = (row) => {
+    setEditPayrollTarget(row);
+    setEditPayrollForm({
+      adjustments: String(row.adjustments ?? '0'),
+      deductions: String(row.deductions ?? '0'),
+      note: row.note || '',
+    });
+  };
+
+  const handleSaveEditPayroll = async () => {
+    if (!editPayrollTarget) return;
+    setSavingEditPayroll(true);
+    try {
+      await updatePayrollRecordData(editPayrollTarget.id, editPayrollForm);
+      toast({ title: 'Payroll record updated' });
+      setEditPayrollTarget(null);
+    } catch (e) {
+      notify.error(e, { context: 'ExpensesPayrollPage - editPayroll', fallback: MESSAGES.UNEXPECTED });
+    } finally {
+      setSavingEditPayroll(false);
+    }
+  };
+
+  const handleDeletePayroll = async (id) => {
+    try {
+      await deletePayrollRecordData(id);
+      toast({ title: 'Deleted' });
+    } catch (e) {
+      notify.error(e, { context: 'ExpensesPayrollPage - deletePayroll', fallback: MESSAGES.UNEXPECTED });
     }
   };
 
@@ -342,6 +447,9 @@ const ExpensesPayrollPage = () => {
                               <Button size="sm" variant="outline" onClick={() => toggleExpenseStatus(row)}>
                                 Mark {row.status === 'paid' ? 'due' : 'paid'}
                               </Button>
+                              <Button size="icon" variant="ghost" onClick={() => openEditExpense(row)}>
+                                <Pencil className="h-4 w-4" />
+                              </Button>
                               <Button size="icon" variant="ghost" onClick={() => handleDeleteExpense(row.id)}>
                                 <Trash2 className="h-4 w-4 text-[var(--ds-danger,#DC2626)]" />
                               </Button>
@@ -412,9 +520,17 @@ const ExpensesPayrollPage = () => {
                             </Badge>
                           </TableCell>
                           <TableCell>
-                            <Button size="sm" variant="outline" onClick={() => markPayrollPaid(row)}>
-                              Mark {row.status === 'paid' ? 'pending' : 'paid'}
-                            </Button>
+                            <div className="flex items-center gap-1">
+                              <Button size="sm" variant="outline" onClick={() => markPayrollPaid(row)}>
+                                Mark {row.status === 'paid' ? 'pending' : 'paid'}
+                              </Button>
+                              <Button size="icon" variant="ghost" onClick={() => openEditPayroll(row)}>
+                                <Pencil className="h-4 w-4" />
+                              </Button>
+                              <Button size="icon" variant="ghost" onClick={() => handleDeletePayroll(row.id)}>
+                                <Trash2 className="h-4 w-4 text-[var(--ds-danger,#DC2626)]" />
+                              </Button>
+                            </div>
                           </TableCell>
                         </TableRow>
                       ))}
@@ -430,6 +546,29 @@ const ExpensesPayrollPage = () => {
                 </div>
               </CardContent>
             </Card>
+
+            <Dialog open={!!editPayrollTarget} onOpenChange={(open) => !open && setEditPayrollTarget(null)}>
+              <DialogContent>
+                <DialogHeader><DialogTitle>Edit payroll record</DialogTitle></DialogHeader>
+                <div className="space-y-3">
+                  <div className="space-y-2">
+                    <Label>Adjustments (+)</Label>
+                    <Input type="number" step="0.01" value={editPayrollForm.adjustments} onChange={(e) => setEditPayrollForm({ ...editPayrollForm, adjustments: e.target.value })} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Deductions (-)</Label>
+                    <Input type="number" step="0.01" value={editPayrollForm.deductions} onChange={(e) => setEditPayrollForm({ ...editPayrollForm, deductions: e.target.value })} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Note</Label>
+                    <Input value={editPayrollForm.note} onChange={(e) => setEditPayrollForm({ ...editPayrollForm, note: e.target.value })} placeholder="Optional" />
+                  </div>
+                </div>
+                <DialogFooter>
+                  <Button onClick={handleSaveEditPayroll} disabled={savingEditPayroll}>{savingEditPayroll ? 'Saving...' : 'Save changes'}</Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
           </TabsContent>
         )}
 
@@ -467,6 +606,9 @@ const ExpensesPayrollPage = () => {
                           <TableCell className="flex gap-1">
                             <Button size="sm" variant="outline" onClick={() => toggleEmployeeStatus(emp)}>
                               {emp.status === 'active' ? 'Deactivate' : 'Activate'}
+                            </Button>
+                            <Button size="icon" variant="ghost" onClick={() => openEditEmployee(emp)}>
+                              <Pencil className="h-4 w-4" />
                             </Button>
                             <Button size="icon" variant="ghost" onClick={() => handleDeleteEmployee(emp.id)}>
                               <Trash2 className="h-4 w-4 text-[var(--ds-danger,#DC2626)]" />
@@ -509,6 +651,30 @@ const ExpensesPayrollPage = () => {
                 </DialogFooter>
               </DialogContent>
             </Dialog>
+
+            <Dialog open={!!editEmployeeTarget} onOpenChange={(open) => !open && setEditEmployeeTarget(null)}>
+              <DialogContent>
+                <DialogHeader><DialogTitle>Edit employee</DialogTitle></DialogHeader>
+                <div className="space-y-3">
+                  <div className="space-y-2">
+                    <Label>Full name</Label>
+                    <Input value={editEmployeeForm.full_name} onChange={(e) => setEditEmployeeForm({ ...editEmployeeForm, full_name: e.target.value })} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Position</Label>
+                    <Input value={editEmployeeForm.position} onChange={(e) => setEditEmployeeForm({ ...editEmployeeForm, position: e.target.value })} placeholder="Optional" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Monthly salary</Label>
+                    <Input type="number" min="0" step="0.01" value={editEmployeeForm.monthly_salary} onChange={(e) => setEditEmployeeForm({ ...editEmployeeForm, monthly_salary: e.target.value })} />
+                  </div>
+                </div>
+                <DialogFooter>
+                  <Button onClick={handleSaveEditEmployee} disabled={savingEditEmployee}>{savingEditEmployee ? 'Saving...' : 'Save changes'}</Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+
           </TabsContent>
         )}
 
@@ -538,9 +704,21 @@ const ExpensesPayrollPage = () => {
                         <TableCell>{formatCurrency(row.amount)}</TableCell>
                         <TableCell>{monthKey(row.assigned_month)}</TableCell>
                         <TableCell>
-                          <Button size="sm" variant="outline" onClick={() => postRecurringAgain(row)}>
-                            Post this month
-                          </Button>
+                          <div className="flex items-center gap-1">
+                            <Button size="sm" variant="outline" onClick={() => postRecurringAgain(row)}>
+                              Post this month
+                            </Button>
+                            {isAdminOrFinance && (
+                              <>
+                                <Button size="icon" variant="ghost" onClick={() => openEditExpense(row)}>
+                                  <Pencil className="h-4 w-4" />
+                                </Button>
+                                <Button size="icon" variant="ghost" onClick={() => handleDeleteExpense(row.id)}>
+                                  <Trash2 className="h-4 w-4 text-[var(--ds-danger,#DC2626)]" />
+                                </Button>
+                              </>
+                            )}
+                          </div>
                         </TableCell>
                       </TableRow>
                     ))}
@@ -558,6 +736,60 @@ const ExpensesPayrollPage = () => {
           </Card>
         </TabsContent>
       </Tabs>
+
+      <Dialog open={!!editExpenseTarget} onOpenChange={(open) => !open && setEditExpenseTarget(null)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Edit expense</DialogTitle></DialogHeader>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label>Category</Label>
+              <Select value={editExpenseForm.category} onValueChange={(v) => setEditExpenseForm({ ...editExpenseForm, category: v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {categories.map((c) => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Assigned month</Label>
+              <Input type="month" value={editExpenseForm.assigned_month} onChange={(e) => setEditExpenseForm({ ...editExpenseForm, assigned_month: e.target.value })} />
+            </div>
+            <div className="space-y-2">
+              <Label>Amount</Label>
+              <Input type="number" min="0" step="0.01" value={editExpenseForm.amount} onChange={(e) => setEditExpenseForm({ ...editExpenseForm, amount: e.target.value })} />
+            </div>
+            <div className="space-y-2">
+              <Label>Payee</Label>
+              <Input value={editExpenseForm.payee} onChange={(e) => setEditExpenseForm({ ...editExpenseForm, payee: e.target.value })} placeholder="Optional" />
+            </div>
+            <div className="space-y-2 sm:col-span-2">
+              <Label>Description / receipt</Label>
+              <Input value={editExpenseForm.description} onChange={(e) => setEditExpenseForm({ ...editExpenseForm, description: e.target.value })} placeholder="Optional" />
+            </div>
+            <div className="space-y-2">
+              <Label>Status</Label>
+              <Select value={editExpenseForm.status} onValueChange={(v) => setEditExpenseForm({ ...editExpenseForm, status: v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="due">Due</SelectItem>
+                  <SelectItem value="paid">Paid</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <label className="flex items-center gap-2 text-sm sm:col-span-2">
+              <input
+                type="checkbox"
+                checked={editExpenseForm.is_recurring}
+                onChange={(e) => setEditExpenseForm({ ...editExpenseForm, is_recurring: e.target.checked })}
+              />
+              Recurring monthly expense
+            </label>
+          </div>
+          <DialogFooter>
+            <Button onClick={handleSaveEditExpense} disabled={savingEditExpense}>{savingEditExpense ? 'Saving...' : 'Save changes'}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </AnimatedPage>
   );
 };

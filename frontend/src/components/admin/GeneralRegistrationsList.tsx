@@ -7,7 +7,7 @@ import { useData } from '@/contexts/DataContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { CheckCircle2, XCircle, Search, Loader2, ChevronLeft, ChevronRight, UserCheck, FileDown } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
-import { formatDate } from '@/lib/utils';
+import { formatDate, isAffiliateEligibleUser } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
@@ -46,7 +46,7 @@ const GeneralRegistrationsList = () => {
   const affiliateNameById = useMemo(() => {
     const map = new Map();
     for (const u of users || []) {
-      if (u.role === 'affiliate') {
+      if (isAffiliateEligibleUser(u)) {
         map.set(u.id, u.name || u.full_name || u.email || 'Affiliate');
       }
     }

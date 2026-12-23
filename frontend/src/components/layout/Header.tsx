@@ -34,8 +34,8 @@ const Header = () => {
   const location = useLocation();
   const isPlatform = user?.role === 'super_admin';
 
-  const navItems = getNavItemsForRole(user?.role);
-  const navSections = getNavSectionsForRole(user?.role);
+  const navItems = getNavItemsForRole(user?.role, user?.is_affiliate);
+  const navSections = getNavSectionsForRole(user?.role, user?.is_affiliate);
 
   const handleLogout = async () => {
     setSheetOpen(false);

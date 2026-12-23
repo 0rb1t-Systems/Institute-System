@@ -12,6 +12,7 @@ export function mapEarningHistoryRows(
   return (earnings || [])
     .map((earning) => {
       const isFixed = earning.settlement_type === 'fixed_fee';
+      const isConsultancy = earning.settlement_type === 'consultancy';
       const student =
         earning.student || students.find((s) => s.id === earning.student_id) || null;
       const cls = earning.class || classes.find((c) => c.id === earning.class_id) || null;
@@ -29,15 +30,20 @@ export function mapEarningHistoryRows(
         id: earning.id,
         date: earning.created_at,
         isFixed,
+        isConsultancy,
         studentName: isFixed
           ? 'Class fixed fee'
-          : student?.name || student?.full_name || 'Unknown student',
+          : isConsultancy
+            ? 'Consultancy fee'
+            : student?.name || student?.full_name || 'Unknown student',
         studentCode: isFixed
           ? 'FIXED FEE'
-          : student?.student_code ||
-            student?.email?.split?.('@')?.[0]?.toUpperCase?.() ||
-            '—',
-        className: cls?.name || 'Unknown class',
+          : isConsultancy
+            ? 'CONSULTANCY'
+            : student?.student_code ||
+              student?.email?.split?.('@')?.[0]?.toUpperCase?.() ||
+              '—',
+        className: cls?.name || (isConsultancy ? 'Consultancy' : 'Unknown class'),
         paymentAmount,
         earned: Number(earning.amount) || 0,
       };
@@ -135,10 +141,12 @@ const EarningsHistoryTable = ({
                         className={
                           item.isFixed
                             ? 'border-transparent bg-[var(--ds-warning-bg,#FFF7ED)] text-[var(--ds-warning,#C2410C)]'
-                            : 'border-transparent bg-[var(--ds-info-bg,#EFF6FF)] text-[var(--ds-info,#2563EB)]'
+                            : item.isConsultancy
+                              ? 'border-transparent bg-[var(--ds-primary-soft,#ECFDF5)] text-[var(--ds-accent,#1F8A5B)]'
+                              : 'border-transparent bg-[var(--ds-info-bg,#EFF6FF)] text-[var(--ds-info,#2563EB)]'
                         }
                       >
-                        {item.isFixed ? 'Fixed fee' : 'Commission'}
+                        {item.isFixed ? 'Fixed fee' : item.isConsultancy ? 'Consultancy' : 'Commission'}
                       </Badge>
                     </td>
                   </tr>
