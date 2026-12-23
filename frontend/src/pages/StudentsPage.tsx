@@ -288,10 +288,16 @@ const StudentsPage = () => {
                 if (pendingEmails.has(s.email?.toLowerCase())) return false;
                 return true;
             })
-            .filter(s => 
-                s.name?.toLowerCase().includes(searchTerm.toLowerCase()) || 
-                s.student_code?.toLowerCase().includes(searchTerm.toLowerCase())
-            )
+            .filter(s => {
+                const term = searchTerm.trim().toLowerCase();
+                if (!term) return true;
+                return (
+                    s.name?.toLowerCase().includes(term) ||
+                    s.student_code?.toLowerCase().includes(term) ||
+                    s.phone?.toLowerCase().includes(term) ||
+                    s.email?.toLowerCase().includes(term)
+                );
+            })
             .sort((a, b) => Number(new Date(b.registration_date || b.created_at)) - Number(new Date(a.registration_date || a.created_at)));
     }, [students, searchTerm, generalRegistrations, enrollments]);
 
@@ -437,7 +443,7 @@ const StudentsPage = () => {
             <div className="mb-5 flex min-w-0 items-center gap-3">
                 <Input
                   type="search"
-                  placeholder="Search students..."
+                  placeholder="Search by name, code or phone..."
                   className="h-9 w-[200px] shrink-0"
                   value={searchTerm}
                   onChange={e => { setSearchTerm(e.target.value); setCurrentPage(1); }}
