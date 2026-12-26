@@ -291,12 +291,19 @@ const StudentsPage = () => {
             .filter(s => {
                 const term = searchTerm.trim().toLowerCase();
                 if (!term) return true;
-                return (
+                if (
                     s.name?.toLowerCase().includes(term) ||
                     s.student_code?.toLowerCase().includes(term) ||
                     s.phone?.toLowerCase().includes(term) ||
                     s.email?.toLowerCase().includes(term)
-                );
+                ) return true;
+                // Phone numbers are often typed/stored with different formatting
+                // (+252 prefix, leading 0, spaces/dashes) - compare digits only,
+                // ignoring a leading country code or trunk 0 on either side.
+                const termDigits = term.replace(/\D/g, '').replace(/^252/, '').replace(/^0/, '');
+                if (!termDigits) return false;
+                const phoneDigits = (s.phone || '').replace(/\D/g, '').replace(/^252/, '').replace(/^0/, '');
+                return phoneDigits.length > 0 && phoneDigits.includes(termDigits);
             })
             .sort((a, b) => Number(new Date(b.registration_date || b.created_at)) - Number(new Date(a.registration_date || a.created_at)));
     }, [students, searchTerm, generalRegistrations, enrollments]);
