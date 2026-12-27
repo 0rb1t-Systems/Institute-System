@@ -457,6 +457,68 @@ async function logVercelDomainConfig(admin: AdminClient, name: string): Promise<
   }
 }
 
+/**
+ * Attaching a domain to a project (vercelAddDomain) only establishes
+ * project<->domain ownership. When the domain uses Vercel's own
+ * nameservers, Vercel still won't answer real A/CNAME queries for the
+ * zone until matching DNS records exist in Vercel's own DNS management
+ * for that domain — that's a separate, zone-level API. Vercel's own
+ * domain-config check reports exactly which records are missing
+ * (recommendedIPv4 / recommendedCNAME), so create those directly.
+ */
+async function ensureVercelDnsRecords(admin: AdminClient, apex: string): Promise<void> {
+  try {
+    const { token, teamId } = await vercelConfig(admin)
+    if (!token) return
+    const qs = teamId ? `?teamId=${encodeURIComponent(teamId)}` : ''
+    const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }
+
+    const configRes = await fetch(
+      `https://api.vercel.com/v6/domains/${encodeURIComponent(apex)}/config${qs}`,
+      { headers },
+    )
+    const config = await configRes.json().catch(() => null)
+    if (!config) return
+    const usesVercelNs =
+      Array.isArray(config.nameservers) &&
+      config.nameservers.some((n: string) => String(n).includes('vercel-dns.com'))
+    if (!config.misconfigured || !usesVercelNs) return
+
+    const ipv4: string[] = config.recommendedIPv4?.[0]?.value || []
+    const cname: string | undefined = config.recommendedCNAME?.[0]?.value
+
+    if (Array.isArray(config.aValues) && config.aValues.length === 0) {
+      for (const ip of ipv4) {
+        const res = await fetch(
+          `https://api.vercel.com/v4/domains/${encodeURIComponent(apex)}/records${qs}`,
+          { method: 'POST', headers, body: JSON.stringify({ type: 'A', name: '', value: ip }) },
+        )
+        const t = await res.text()
+        console.log(
+          `[manage-custom-domain] addRecord A ${apex} -> ${ip} status=${res.status} body=${t.slice(0, 500)}`,
+        )
+      }
+    }
+
+    if (cname && Array.isArray(config.cnames) && config.cnames.length === 0) {
+      const res = await fetch(
+        `https://api.vercel.com/v4/domains/${encodeURIComponent(apex)}/records${qs}`,
+        {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ type: 'CNAME', name: 'www', value: cname }),
+        },
+      )
+      const t = await res.text()
+      console.log(
+        `[manage-custom-domain] addRecord CNAME www.${apex} -> ${cname} status=${res.status} body=${t.slice(0, 500)}`,
+      )
+    }
+  } catch (e) {
+    console.log(`[manage-custom-domain] ensureVercelDnsRecords failed for ${apex}: ${e}`)
+  }
+}
+
 async function vercelRemoveDomain(admin: AdminClient, name: string): Promise<void> {
   const { token, projectId, teamId } = await vercelConfig(admin)
   if (!token || !projectId) return
@@ -689,6 +751,7 @@ Deno.serve(async (req) => {
         )
       }
 
+      await ensureVercelDnsRecords(admin, apex)
       await logVercelDomainConfig(admin, apex)
 
       const { data: updated, error: upErr } = await admin
