@@ -458,20 +458,37 @@ async function logVercelDomainConfig(admin: AdminClient, name: string): Promise<
 }
 
 /**
- * Attaching a domain to a project (vercelAddDomain) only establishes
- * project<->domain ownership. When the domain uses Vercel's own
- * nameservers, Vercel still won't answer real A/CNAME queries for the
- * zone until matching DNS records exist in Vercel's own DNS management
- * for that domain — that's a separate, zone-level API. Vercel's own
- * domain-config check reports exactly which records are missing
- * (recommendedIPv4 / recommendedCNAME), so create those directly.
+ * Attaching a domain to a project does not make it a Vercel-managed DNS
+ * zone — the records API rejects with "is not a DNS zone" until the
+ * domain is separately registered as a zone under the team (the step the
+ * dashboard's nameserver-delegation flow does behind the scenes).
  */
+async function ensureVercelZone(admin: AdminClient, apex: string): Promise<void> {
+  try {
+    const { token, teamId } = await vercelConfig(admin)
+    if (!token) return
+    const qs = teamId ? `?teamId=${encodeURIComponent(teamId)}` : ''
+    const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }
+    const res = await fetch(`https://api.vercel.com/v5/domains${qs}`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ name: apex }),
+    })
+    const t = await res.text()
+    console.log(`[manage-custom-domain] registerZone ${apex} -> status=${res.status} body=${t.slice(0, 1000)}`)
+  } catch (e) {
+    console.log(`[manage-custom-domain] registerZone failed for ${apex}: ${e}`)
+  }
+}
+
 async function ensureVercelDnsRecords(admin: AdminClient, apex: string): Promise<void> {
   try {
     const { token, teamId } = await vercelConfig(admin)
     if (!token) return
     const qs = teamId ? `?teamId=${encodeURIComponent(teamId)}` : ''
     const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }
+
+    await ensureVercelZone(admin, apex)
 
     const configRes = await fetch(
       `https://api.vercel.com/v6/domains/${encodeURIComponent(apex)}/config${qs}`,
