@@ -191,6 +191,66 @@ function looksLikeHostingerNs(ns: string[]): boolean {
   )
 }
 
+async function queryDohStatus(
+  name: string,
+  type: 'NS' | 'A' | 'CNAME' | 'TXT',
+  endpoint: string,
+): Promise<{ status: number; raw: string }> {
+  try {
+    const url = `${endpoint}?name=${encodeURIComponent(name)}&type=${type}`
+    const res = await fetch(url, {
+      headers: { Accept: 'application/dns-json' },
+      signal: AbortSignal.timeout(8_000),
+    })
+    const text = await res.text()
+    let status = -1
+    try {
+      status = JSON.parse(text)?.Status ?? -1
+    } catch {
+      /* ignore */
+    }
+    return { status, raw: text }
+  } catch {
+    return { status: -1, raw: '' }
+  }
+}
+
+async function resolveVercelNsIps(): Promise<Set<string>> {
+  const hosts = ['ns1.vercel-dns.com', 'ns2.vercel-dns.com', 'ns3.vercel-dns.com', 'ns4.vercel-dns.com']
+  const ips = new Set<string>()
+  await Promise.all(
+    hosts.map(async (h) => {
+      const vals = await resolveDns(h, 'A')
+      for (const v of vals) ips.add(v)
+    }),
+  )
+  return ips
+}
+
+/**
+ * Registrar NS already points at Vercel, but Vercel's nameservers REFUSE the
+ * zone because the domain isn't attached to a project yet (lame delegation).
+ * A REFUSED answer coming from Vercel's own nameserver IPs is itself proof
+ * the registrant delegated the zone to Vercel — accept it like Vercel's own
+ * "nameservers" ownership method instead of waiting on A/CNAME/TXT records
+ * that can never resolve until the domain is attached.
+ */
+async function detectLameVercelDelegation(apex: string): Promise<boolean> {
+  const vercelIps = await resolveVercelNsIps()
+  if (vercelIps.size === 0) return false
+  const results = await Promise.all(
+    DOH_ENDPOINTS.map((ep) =>
+      queryDohStatus(apex, 'NS', ep).catch(() => ({ status: -1, raw: '' })),
+    ),
+  )
+  for (const r of results) {
+    if (r.status === 0) continue // a real answer came back; not lame
+    const ipMatches = r.raw.match(/\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}/g) || []
+    if (ipMatches.some((ip) => vercelIps.has(ip))) return true
+  }
+  return false
+}
+
 async function checkDns(apex: string, token: string) {
   const tokenLc = token.toLowerCase()
   const [txt, a, apexCname, wwwCname, ns] = await Promise.all([
@@ -231,9 +291,25 @@ async function checkDns(apex: string, token: string) {
     }
   }
 
+  const dnsNotReady = !txtOk || !aOk || !cnameOk
+
+  if (dnsNotReady && ns.length === 0) {
+    const lame = await detectLameVercelDelegation(apex)
+    if (lame) {
+      return {
+        ok: true,
+        txtOk: true,
+        aOk: true,
+        cnameOk: true,
+        issues: [],
+        observed: { txt, a, apexCname, cname: wwwCname, wwwA, ns },
+        viaNameserverDelegation: true,
+      }
+    }
+  }
+
   const issues: string[] = []
   const nsList = ns.length ? ns.join(', ') : 'unknown'
-  const dnsNotReady = !txtOk || !aOk || !cnameOk
 
   // Wrong panel is the #1 failure: records added at Hostinger while NS still point elsewhere.
   if (ns.length > 0 && !looksLikeHostingerNs(ns) && dnsNotReady) {
