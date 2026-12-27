@@ -405,14 +405,23 @@ async function vercelAddDomain(
       body: JSON.stringify({ name }),
     },
   )
+  const rawText = await res.text()
+  console.log(
+    `[manage-custom-domain] vercelAddDomain ${name} -> status=${res.status} body=${rawText.slice(0, 1500)}`,
+  )
   if (res.ok || res.status === 409) return { ok: true }
-  const body = await res.json().catch(() => ({}))
+  let body: Record<string, unknown> = {}
+  try {
+    body = JSON.parse(rawText)
+  } catch {
+    /* ignore */
+  }
   const msg =
-    String(body?.error?.message || body?.message || '').trim() ||
+    String((body?.error as Record<string, unknown>)?.message || body?.message || '').trim() ||
     `Vercel rejected domain ${name} (${res.status}).`
   // Domain already on project
   if (/already|exist/i.test(msg)) return { ok: true }
-  if (body?.error?.invalidToken || /not authorized/i.test(msg)) {
+  if ((body?.error as Record<string, unknown>)?.invalidToken || /not authorized/i.test(msg)) {
     return {
       ok: false,
       error:
@@ -420,6 +429,32 @@ async function vercelAddDomain(
     }
   }
   return { ok: false, error: msg }
+}
+
+async function logVercelDomainConfig(admin: AdminClient, name: string): Promise<void> {
+  try {
+    const { token, projectId, teamId } = await vercelConfig(admin)
+    if (!token) return
+    const qs = teamId ? `?teamId=${encodeURIComponent(teamId)}` : ''
+    const headers = { Authorization: `Bearer ${token}` }
+    const [domainRes, configRes] = await Promise.all([
+      projectId
+        ? fetch(
+            `https://api.vercel.com/v9/projects/${encodeURIComponent(projectId)}/domains/${encodeURIComponent(name)}${qs}`,
+            { headers },
+          )
+        : null,
+      fetch(`https://api.vercel.com/v6/domains/${encodeURIComponent(name)}/config${qs}`, { headers }),
+    ])
+    if (domainRes) {
+      const t = await domainRes.text()
+      console.log(`[manage-custom-domain] projectDomain ${name} -> status=${domainRes.status} body=${t.slice(0, 1500)}`)
+    }
+    const t2 = await configRes.text()
+    console.log(`[manage-custom-domain] domainConfig ${name} -> status=${configRes.status} body=${t2.slice(0, 1500)}`)
+  } catch (e) {
+    console.log(`[manage-custom-domain] logVercelDomainConfig failed for ${name}: ${e}`)
+  }
 }
 
 async function vercelRemoveDomain(admin: AdminClient, name: string): Promise<void> {
@@ -653,6 +688,8 @@ Deno.serve(async (req) => {
           502,
         )
       }
+
+      await logVercelDomainConfig(admin, apex)
 
       const { data: updated, error: upErr } = await admin
         .from('institutions')
