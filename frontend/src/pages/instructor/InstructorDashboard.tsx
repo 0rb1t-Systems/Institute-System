@@ -13,10 +13,18 @@ import {
   ClipboardList,
   ClipboardCheck,
   TrendingUp,
+  Info,
+  Wallet,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { formatCurrency } from '@/lib/utils';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Tooltip as UiTooltip,
+  TooltipTrigger,
+  TooltipContent,
+  TooltipProvider,
+} from '@/components/ui/tooltip';
 import { DsPrimaryAction, DS_ICON_STROKE } from '@/components/ui/ds-actions';
 import {
   BarChart,
@@ -59,6 +67,7 @@ const InstructorDashboard = () => {
     payments = [],
     assignments = [],
     assignmentSubmissions = [],
+    withdrawalRequests = [],
     loading,
   } = useData();
   const [selectedDate, setSelectedDate] = useState(() => new Date());
@@ -121,6 +130,23 @@ const InstructorDashboard = () => {
     [filteredEarnings],
   );
 
+  const availableBalance = useMemo(() => {
+    if (!user?.id) return 0;
+    const lifetime = (instructorEarnings || [])
+      .filter((e) => e.instructor_id === user.id)
+      .reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+    const myWithdrawals = (withdrawalRequests || []).filter(
+      (w) => w.instructor_id === user.id,
+    );
+    const approved = myWithdrawals
+      .filter((w) => w.status === 'approved')
+      .reduce((sum, w) => sum + (Number(w.amount) || 0), 0);
+    const pending = myWithdrawals
+      .filter((w) => w.status === 'pending')
+      .reduce((sum, w) => sum + (Number(w.amount) || 0), 0);
+    return Math.max(0, lifetime - approved - pending);
+  }, [instructorEarnings, withdrawalRequests, user?.id]);
+
   const weekChartData = useMemo(() => {
     const buckets = [0, 0, 0, 0, 0];
     for (const e of filteredEarnings) {
@@ -174,7 +200,7 @@ const InstructorDashboard = () => {
         </div>
       </PageHeader>
 
-      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-5 lg:gap-4">
         <StatCard
           title="Students enrolled"
           value={v(totalStudents)}
@@ -192,7 +218,23 @@ const InstructorDashboard = () => {
           description="Currently running"
         />
         <StatCard
-          title={`Earnings (${format(selectedDate, 'MMM')})`}
+          title={
+            <TooltipProvider delayDuration={150}>
+              <UiTooltip>
+                <TooltipTrigger asChild>
+                  <span className="inline-flex cursor-help items-center gap-1">
+                    {`Earnings (${format(selectedDate, 'MMM')})`}
+                    <Info className="h-3 w-3 shrink-0 opacity-60" />
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent className="max-w-[230px] text-xs leading-snug">
+                  This is how much you earned this month — it's already part of your
+                  lifetime total. It is not a separate withdrawable amount. Check
+                  "My Earnings" for your actual available balance.
+                </TooltipContent>
+              </UiTooltip>
+            </TooltipProvider>
+          }
           value={loading ? '…' : formatCurrency(monthlyTotal)}
           tone="primary"
           descriptionTone={monthlyTotal > 0 ? 'accent' : 'secondary'}
@@ -201,6 +243,22 @@ const InstructorDashboard = () => {
           }
           icon={<DollarSign className="h-[18px] w-[18px]" />}
           description={loading ? '…' : monthLabel}
+        />
+        <StatCard
+          title="Available Balance"
+          value={loading ? '…' : formatCurrency(availableBalance)}
+          tone="primary"
+          descriptionTone="accent"
+          icon={<Wallet className="h-[18px] w-[18px]" />}
+          description={
+            loading ? (
+              '…'
+            ) : (
+              <Link to="/instructor/earnings" className="hover:underline">
+                Ready to withdraw now
+              </Link>
+            )
+          }
         />
         <StatCard
           title="To grade"
