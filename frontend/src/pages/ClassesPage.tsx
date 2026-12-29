@@ -33,6 +33,7 @@ import { Badge } from '@/components/ui/badge';
 import { DatePickerField } from '@/components/ui/DateTimeFields';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import InstructorPaymentTransferLog from '@/components/instructor/InstructorPaymentTransferLog';
+import InstructorChangePanel, { defaultInstructorChangeDecision } from '@/components/classes/InstructorChangePanel';
 import { exportClassStudentsToExcel } from '@/lib/ClassStudentsExcelExporter';
 import {
   buildDefaultClassEmailMessage,
@@ -131,8 +132,8 @@ const ClassCoursesDialog = ({ classData, isOpen, onClose }) => {
 };
 
 const ClassForm = ({ classInfo, onSave, closeDialog }: any) => {
-    const { courses, diplomas, users, addClass, updateClassData, classes, payments } = useData(); 
-    const { institution } = useAuth();
+    const { courses, diplomas, users, addClass, updateClassData, changeClassInstructor, classes } = useData(); 
+    const { institution, user } = useAuth();
     const { toast } = useToast();
     
     const instructors = useMemo(() => {
@@ -206,27 +207,15 @@ const ClassForm = ({ classInfo, onSave, closeDialog }: any) => {
       );
     }, [instructor_id, instructors, classInfo]);
 
-    // NEW: Track instructor change (including first assign / unassign)
-    const [showInstructorWarning, setShowInstructorWarning] = useState(false);
+    // Changing the instructor of an existing class is an admin money decision
     const resolvedInstructorId = instructor_id && instructor_id !== 'none' ? instructor_id : null;
-    const instructorChanged =
-      !!classInfo &&
-      resolvedInstructorId !== (classInfo.instructor_id || null) &&
-      !!resolvedInstructorId;
-
-    // Calculate payment count for instructor change warning
-    const classPaymentCount = useMemo(() => {
-        if (!classInfo?.id) return 0;
-        return payments.filter(p => p.class_id === classInfo.id && p.status === 'completed' && !p.is_registration_fee).length;
-    }, [classInfo, payments]);
-
-    useEffect(() => {
-        if (instructorChanged && classPaymentCount > 0) {
-            setShowInstructorWarning(true);
-        } else {
-            setShowInstructorWarning(false);
-        }
-    }, [instructorChanged, classPaymentCount]);
+    const instructorChanged = !!classInfo && resolvedInstructorId !== (classInfo.instructor_id || null);
+    const [decision, setDecision] = useState(defaultInstructorChangeDecision);
+    const isAdmin = user?.role === 'admin';
+    const instructorName = (id) => {
+      const found = instructors.find((i) => i.id === id);
+      return found ? found.name || found.email : null;
+    };
 
     const duration_months = useMemo(() => {
         if (!startDate || !endDate) return 0;
@@ -308,21 +297,26 @@ const ClassForm = ({ classInfo, onSave, closeDialog }: any) => {
             };
             
             if (classInfo) {
-                await updateClassData(classInfo.id, payload);
-                
-                // Show success with transfer / first-assign info if instructor changed
-                if (instructorChanged && classPaymentCount > 0) {
-                    const wasUnassigned = !classInfo.instructor_id;
-                    toast({ 
-                        title: "Class Updated Successfully", 
-                        description: wasUnassigned
-                          ? `Instructor assigned. Earnings will be created for ${classPaymentCount} completed payment(s).`
-                          : `Instructor payment shares are being automatically transferred for ${classPaymentCount} payment(s). Check the Transfer Log tab for details.`,
-                        duration: 6000
+                if (instructorChanged) {
+                    const {
+                      instructor_id: _i,
+                      settlement_model: _m,
+                      instructor_fixed_fee: _f,
+                      commission_rate: _r,
+                      ...rest
+                    } = payload;
+                    // Money first: if it is refused, nothing else is saved
+                    await changeClassInstructor(classInfo.id, {
+                      ...decision,
+                      instructorId: resolvedInstructorId,
+                      settlementModel: payload.settlement_model,
+                      fixedFee: payload.instructor_fixed_fee,
                     });
+                    await updateClassData(classInfo.id, rest);
                 } else {
-                    toast({ title: "Success", description: MESSAGES.SUCCESS.CLASS_UPDATED });
+                    await updateClassData(classInfo.id, payload);
                 }
+                toast({ title: "Success", description: MESSAGES.SUCCESS.CLASS_UPDATED });
             } else {
                 await addClass(payload);
                 toast({ title: "Success", description: MESSAGES.SUCCESS.CLASS_CREATED });
@@ -337,22 +331,6 @@ const ClassForm = ({ classInfo, onSave, closeDialog }: any) => {
         <form onSubmit={handleSubmit}>
             <DialogHeader>
                 <DialogTitle>{classInfo ? 'Edit Class' : 'Create New Class'}</DialogTitle>
-                {showInstructorWarning && (
-                    <Alert className="mt-4 border-[var(--ds-warning,#C2410C)]/30 bg-[var(--ds-warning,#C2410C)]/10">
-                        <AlertTriangle className="h-4 w-4 text-[var(--ds-warning,#C2410C)]" />
-                        <AlertDescription className="text-[var(--ds-warning,#C2410C)]">
-                            {classInfo?.instructor_id ? (
-                              <>
-                                <strong>Instructor Change Detected:</strong> All earnings for {classPaymentCount} completed payment(s) leave the previous instructor (moved to the new one, or cleared if unassigned). They will no longer see this class or its money. Pending withdrawal requests are cancelled.
-                              </>
-                            ) : (
-                              <>
-                                <strong>Assigning instructor:</strong> Earnings will be created for {classPaymentCount} completed payment(s) that happened while this class had no instructor.
-                              </>
-                            )}
-                        </AlertDescription>
-                    </Alert>
-                )}
             </DialogHeader>
             <div className="grid gap-4 py-4">
                 <div className="grid grid-cols-1 sm:grid-cols-4 items-center gap-4">
@@ -386,7 +364,7 @@ const ClassForm = ({ classInfo, onSave, closeDialog }: any) => {
 
                 <div className="grid grid-cols-1 sm:grid-cols-4 items-center gap-4">
                     <Label htmlFor="instructor" className="text-left sm:text-right">Instructor</Label>
-                     <Select value={instructor_id || 'none'} onValueChange={setInstructorId}>
+                     <Select value={instructor_id || 'none'} onValueChange={setInstructorId} disabled={!!classInfo && !isAdmin}>
                         <SelectTrigger className="col-span-3"><SelectValue placeholder="Not assigned" /></SelectTrigger>
                         <SelectContent>
                             <SelectItem value="none">Not assigned</SelectItem>
@@ -502,6 +480,21 @@ const ClassForm = ({ classInfo, onSave, closeDialog }: any) => {
                       Assign an instructor later to set commission or fixed fee. Payments made before then will not create instructor earnings until someone is assigned.
                     </p>
                   </div>
+                )}
+
+                {instructorChanged && (
+                  <InstructorChangePanel
+                    classId={classInfo.id}
+                    oldName={instructorName(classInfo.instructor_id)}
+                    newInstructorId={resolvedInstructorId}
+                    newName={instructorName(resolvedInstructorId)}
+                    newIsFixedFee={settlementModel === 'fixed_fee'}
+                    fixedFee={Number(instructorFixedFee) || 0}
+                    startDate={startDate}
+                    endDate={endDate}
+                    value={decision}
+                    onChange={setDecision}
+                  />
                 )}
 
                  {duration_months > 0 && fee > 0 && (

@@ -53,6 +53,14 @@ const CODE_MAP = {
     title: 'Institution required',
     description: 'Open verification from your institution link (?tenant=subdomain) or ID-card QR.',
   },
+  KEEP_BELOW_PAID_OUT: {
+    title: 'Amount too low',
+    description: 'The previous instructor has already been paid more than this. Increase the amount they keep.',
+  },
+  MONTH_REQUIRED: {
+    title: 'Month required',
+    description: 'Choose the last month the previous instructor keeps.',
+  },
   PAYMENT_EXCEEDS_BALANCE: {
     title: 'Amount too high',
     description: 'Payment cannot exceed the remaining balance for this enrollment.',

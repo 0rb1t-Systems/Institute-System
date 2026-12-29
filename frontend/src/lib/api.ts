@@ -247,6 +247,7 @@ function mapSettlement(row, ctx: any = {}) {
   const settlementType =
     row.settlement_type === 'fixed_fee' ? 'fixed_fee'
       : row.settlement_type === 'consultancy' ? 'consultancy'
+      : row.settlement_type === 'adjustment' ? 'adjustment'
       : 'commission'
   return {
     ...row,
@@ -807,9 +808,15 @@ export const deleteUser = async (userId) => {
 export const fetchAllUsers = async () => getAllProfiles()
 
 export const getAllProfiles = async () => {
-  const { data, error } = await supabase.from('profiles').select('*').order('created_at', { ascending: false })
-  if (error) throw error
-  return (data || []).map(mapProfile)
+  // Page past Supabase's 1000-row cap, or older staff vanish from the lists
+  const data = await fetchAllPaged(() =>
+    supabase
+      .from('profiles')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false }),
+  )
+  return data.map(mapProfile)
 }
 
 export const getProfile = async (id) => {
@@ -2562,6 +2569,32 @@ export const updateClass = async (id, data) => {
   return mapClass(row)
 }
 
+export const previewClassInstructorChange = async (classId, newInstructorId) => {
+  const { data, error } = await supabase.rpc('preview_class_instructor_change', {
+    p_class_id: classId,
+    p_new_instructor: newInstructorId,
+  })
+  if (error) throw error
+  return data
+}
+
+/** Admin-only: change the instructor and settle earnings in one transaction. */
+export const changeClassInstructor = async (classId, args) => {
+  const toDate = (month) => (month && month !== 'all' ? `${month}-01` : null)
+  const { error } = await supabase.rpc('change_class_instructor', {
+    p_class_id: classId,
+    p_new_instructor: args.instructorId,
+    p_keep_mode: args.keepMode,
+    p_keep_until: toDate(args.keepUntil),
+    p_keep_amount: args.keepMode === 'amount' ? Number(args.keepAmount || 0) : null,
+    p_new_from: toDate(args.newFrom),
+    p_bonus: Number(args.bonus || 0),
+    p_settlement_model: args.settlementModel,
+    p_fixed_fee: Number(args.fixedFee || 0),
+  })
+  if (error) throw error
+}
+
 export const deleteClass = async (id) => {
   const { error } = await supabase.from('classes').delete().eq('id', id)
   if (error) throw error
@@ -3276,12 +3309,13 @@ export const getCommissions = async () => {
 }
 
 export const getAffiliateSettlements = async () => {
-  const { data, error } = await supabase
-    .from('affiliate_settlements')
-    .select('*')
-    .order('created_at', { ascending: false })
-  if (error) throw error
-  return data || []
+  return fetchAllPaged(() =>
+    supabase
+      .from('affiliate_settlements')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false }),
+  )
 }
 
 export const getWithdrawalRequests = async () => {

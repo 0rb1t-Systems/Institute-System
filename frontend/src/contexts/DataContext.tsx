@@ -537,6 +537,7 @@ export const DataProvider = ({ children }) => {
 
       addClass: (d) => runMutation('class', () => api.createClass(d)),
       updateClassData: (id, u) => runMutation('class', () => api.updateClass(id, u)),
+      changeClassInstructor: (id, args) => runMutation('class', () => api.changeClassInstructor(id, args)),
       deleteClassData: (id) => runMutation('class', () => api.deleteClass(id)),
       addCourseToClass: (cid, coid) => runMutation('class', () => api.addClassCourse(cid, coid)),
       removeCourseFromClass: (id) => runMutation('class', () => api.removeClassCourse(id)),
