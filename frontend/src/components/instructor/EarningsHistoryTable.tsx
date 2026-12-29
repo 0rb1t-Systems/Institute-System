@@ -13,13 +13,14 @@ export function mapEarningHistoryRows(
     .map((earning) => {
       const isFixed = earning.settlement_type === 'fixed_fee';
       const isConsultancy = earning.settlement_type === 'consultancy';
+      const isAdjustment = earning.settlement_type === 'adjustment';
       const student =
         earning.student || students.find((s) => s.id === earning.student_id) || null;
       const cls = earning.class || classes.find((c) => c.id === earning.class_id) || null;
       const payment =
         earning.payment || payments.find((p) => p.id === earning.payment_id) || null;
       const rate = Number(earning.rate || defaultRate || cls?.commission_rate || 0);
-      const paymentAmount = isFixed
+      const paymentAmount = isFixed || isAdjustment
         ? Number(earning.amount)
         : payment?.amount != null
           ? Number(payment.amount)
@@ -30,20 +31,25 @@ export function mapEarningHistoryRows(
         id: earning.id,
         date: earning.created_at,
         isFixed,
+        isAdjustment,
         isConsultancy,
-        studentName: isFixed
+        studentName: isAdjustment
+          ? 'Balance correction'
+          : isFixed
           ? 'Class fixed fee'
           : isConsultancy
             ? 'Consultancy fee'
             : student?.name || student?.full_name || 'Unknown student',
-        studentCode: isFixed
+        studentCode: isAdjustment
+          ? 'ADJUST'
+          : isFixed
           ? 'FIXED FEE'
           : isConsultancy
             ? 'CONSULTANCY'
             : student?.student_code ||
               student?.email?.split?.('@')?.[0]?.toUpperCase?.() ||
               '—',
-        className: cls?.name || (isConsultancy ? 'Consultancy' : 'Unknown class'),
+        className: cls?.name || (isConsultancy ? 'Consultancy' : isAdjustment ? '—' : 'Unknown class'),
         paymentAmount,
         earned: Number(earning.amount) || 0,
       };
@@ -130,7 +136,7 @@ const EarningsHistoryTable = ({
                       {item.className}
                     </td>
                     <td className="px-4 py-3 text-right font-data text-sm tabular-nums text-slate-400 [.tenant-shell_&]:text-[var(--ds-text-secondary,#5B6B61)]">
-                      {item.isFixed ? '—' : formatCurrency(item.paymentAmount)}
+                      {item.isFixed || item.isAdjustment ? '—' : formatCurrency(item.paymentAmount)}
                     </td>
                     <td className="px-4 py-3 text-right font-data text-sm font-bold tabular-nums text-emerald-400 [.tenant-shell_&]:text-[var(--ds-primary,#1F8A5B)]">
                       + {formatCurrency(item.earned)}
@@ -146,7 +152,7 @@ const EarningsHistoryTable = ({
                               : 'border-transparent bg-[var(--ds-info-bg,#EFF6FF)] text-[var(--ds-info,#2563EB)]'
                         }
                       >
-                        {item.isFixed ? 'Fixed fee' : item.isConsultancy ? 'Consultancy' : 'Commission'}
+                        {item.isAdjustment ? 'Correction' : item.isFixed ? 'Fixed fee' : item.isConsultancy ? 'Consultancy' : 'Commission'}
                       </Badge>
                     </td>
                   </tr>

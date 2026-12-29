@@ -688,20 +688,30 @@ const WithdrawalApprovalList = () => {
       return req.affiliate_id ? `${name} (Affiliate)` : name;
     };
 
-    const handleAction = async (id, action) => {
+    const [rejectId, setRejectId] = useState(null);
+    const [reason, setReason] = useState('');
+    const [saving, setSaving] = useState(false);
+
+    const handleAction = async (id, action, note) => {
+        setSaving(true);
         try {
             const timestamp = new Date().toISOString();
             await approveWithdrawal(id, {
                 status: action === 'approve' ? 'approved' : 'rejected',
                 processed_at: timestamp,
                 processed_by: user.id,
+                ...(note ? { note } : {}),
             });
+            setRejectId(null);
+            setReason('');
             toast({
               title: action === 'approve' ? 'Approved' : 'Rejected',
               description: action === 'approve' ? 'Funds marked as transferred.' : 'Request returned to balance.',
             });
         } catch (e) {
              notify.error(e, { context: 'FinancePage - withdrawalAction', fallback: MESSAGES.UNEXPECTED });
+        } finally {
+            setSaving(false);
         }
     };
 
@@ -743,7 +753,7 @@ const WithdrawalApprovalList = () => {
                                                 size="sm" 
                                                 variant="outline" 
                                                 className="border-[var(--ds-danger,#DC2626)]/30 text-[var(--ds-danger,#DC2626)] hover:bg-[var(--ds-danger-bg,#FEF2F2)] hover:text-[var(--ds-danger,#DC2626)]" 
-                                                onClick={() => handleAction(req.id, 'reject')}
+                                                onClick={() => { setReason(''); setRejectId(req.id); }}
                                             >
                                                 <XCircle className="h-4 w-4 mr-1" /> Reject
                                             </Button>
@@ -801,6 +811,14 @@ const WithdrawalApprovalList = () => {
                                         ) : (
                                             <Badge className="border-[var(--ds-danger,#DC2626)]/25 bg-[var(--ds-danger-bg,#FEF2F2)] text-[var(--ds-danger,#DC2626)]">Rejected</Badge>
                                         )}
+                                        {req.status === 'rejected' && (
+                                            <div className="mt-1 whitespace-pre-line text-xs text-[var(--ds-text-secondary,#5B6B61)]">
+                                                Reason: {req.note || 'Not recorded'}
+                                            </div>
+                                        )}
+                                        <div className="mt-1 text-xs text-[var(--ds-text-tertiary,#8A978E)]">
+                                            By: {req.processed_by_name || 'System'}
+                                        </div>
                                     </TableCell>
                                 </TableRow>
                             )) : (
@@ -814,6 +832,30 @@ const WithdrawalApprovalList = () => {
                     </Table>
                 </CardContent>
             </Card>
+
+            <Dialog open={!!rejectId} onOpenChange={(open) => { if (!open) setRejectId(null); }}>
+                <DialogContent>
+                    <DialogHeader><DialogTitle>Reject withdrawal</DialogTitle></DialogHeader>
+                    <div className="space-y-2">
+                        <Label htmlFor="reject-reason">Reason (the payee will see this)</Label>
+                        <Input
+                            id="reject-reason"
+                            value={reason}
+                            maxLength={300}
+                            onChange={(e) => setReason(e.target.value)}
+                        />
+                    </div>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setRejectId(null)}>Cancel</Button>
+                        <Button
+                            disabled={saving || !reason.trim()}
+                            onClick={() => handleAction(rejectId, 'reject', reason.trim())}
+                        >
+                            Reject request
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }

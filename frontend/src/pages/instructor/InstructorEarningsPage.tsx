@@ -57,8 +57,9 @@ const InstructorEarningsPage = () => {
           earning.payment ||
           payments.find((p) => p.id === earning.payment_id) ||
           null;
+        const isAdjustment = earning.settlement_type === 'adjustment';
         const rate = Number(earning.rate || settingsRate || cls?.commission_rate || 0);
-        const paymentAmount = isFixed
+        const paymentAmount = isFixed || isAdjustment
           ? Number(earning.amount)
           : payment?.amount != null
             ? Number(payment.amount)
@@ -70,17 +71,21 @@ const InstructorEarningsPage = () => {
           isFixed,
           isConsultancy,
           student_id: earning.student_id || student?.id || null,
-          studentName: isFixed
+          studentName: isAdjustment
+            ? 'Balance correction'
+            : isFixed
             ? 'Class fixed fee'
             : isConsultancy
               ? 'Consultancy fee'
               : student?.name || student?.full_name || 'Unknown Student',
-          studentCode: isFixed
+          studentCode: isAdjustment
+            ? 'ADJUST'
+            : isFixed
             ? 'FIXED'
             : isConsultancy
               ? 'CONSULT'
               : student?.student_code || student?.email?.split?.('@')?.[0]?.toUpperCase?.() || 'N/A',
-          className: cls?.name || (isConsultancy ? 'Consultancy' : 'Unknown Class'),
+          className: cls?.name || (isConsultancy ? 'Consultancy' : isAdjustment ? '—' : 'Unknown Class'),
           rate,
           paymentAmount,
         };
@@ -418,6 +423,12 @@ const InstructorEarningsPage = () => {
                                 <Badge className="bg-red-500/20 text-red-400 hover:bg-red-500/30">
                                   Rejected
                                 </Badge>
+                              )}
+                              {w.status === 'rejected' && (
+                                <div className="mt-1 text-xs text-slate-400 whitespace-pre-line">
+                                  <div>Reason: {w.note || 'Not recorded'}</div>
+                                  <div>By: {w.processed_by_name || 'System'}</div>
+                                </div>
                               )}
                             </TableCell>
                           </TableRow>

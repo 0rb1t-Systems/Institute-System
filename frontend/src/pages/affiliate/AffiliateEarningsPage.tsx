@@ -399,6 +399,12 @@ const AffiliateEarningsPage = () => {
                               {w.status === 'rejected' && (
                                 <Badge className="bg-red-500/15 text-red-700 dark:text-red-400">Rejected</Badge>
                               )}
+                              {w.status === 'rejected' && (
+                                <div className="mt-1 text-xs text-[var(--tenant-muted)] whitespace-pre-line">
+                                  <div>Reason: {w.note || 'Not recorded'}</div>
+                                  <div>By: {w.processed_by_name || 'System'}</div>
+                                </div>
+                              )}
                             </TableCell>
                           </TableRow>
                         ))

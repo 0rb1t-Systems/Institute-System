@@ -507,7 +507,7 @@ async function ensureVercelDnsRecords(admin: AdminClient, apex: string): Promise
     if (Array.isArray(config.aValues) && config.aValues.length === 0) {
       for (const ip of ipv4) {
         const res = await fetch(
-          `https://api.vercel.com/v4/domains/${encodeURIComponent(apex)}/records${qs}`,
+          `https://api.vercel.com/v2/domains/${encodeURIComponent(apex)}/records${qs}`,
           { method: 'POST', headers, body: JSON.stringify({ type: 'A', name: '', value: ip }) },
         )
         const t = await res.text()
@@ -519,7 +519,7 @@ async function ensureVercelDnsRecords(admin: AdminClient, apex: string): Promise
 
     if (cname && Array.isArray(config.cnames) && config.cnames.length === 0) {
       const res = await fetch(
-        `https://api.vercel.com/v4/domains/${encodeURIComponent(apex)}/records${qs}`,
+        `https://api.vercel.com/v2/domains/${encodeURIComponent(apex)}/records${qs}`,
         {
           method: 'POST',
           headers,
