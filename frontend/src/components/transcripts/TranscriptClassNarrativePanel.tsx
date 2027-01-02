@@ -1,3 +1,4 @@
+import ClassSelect from '@/components/ClassSelect';
 import React, { useEffect, useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -73,19 +74,11 @@ const TranscriptClassNarrativePanel = () => {
       </div>
       <div className="space-y-1.5">
         <Label>Class</Label>
-        <Select value={classId} onValueChange={setClassId}>
-          <SelectTrigger>
-            <SelectValue placeholder="Select a class (optional)" />
-          </SelectTrigger>
-          <SelectContent>
-            {classes.map((c) => (
-              <SelectItem key={c.id} value={c.id}>
-                {c.name}
-                {c.transcript_narrative_text ? ' · has paragraph' : ''}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <ClassSelect
+          value={classId} onValueChange={setClassId}
+          classes={classes.map((c) => ({ id: c.id, name: `${c.name}${c.transcript_narrative_text ? ' Â· has paragraph' : ''}` }))}
+          placeholder="Select a class (optional)"
+        />
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="class-transcript-narrative">Paragraph</Label>

@@ -1,3 +1,4 @@
+import { MAX_PHOTO_INPUT_BYTES } from '@/lib/shrinkImage';
 import React, { useState, useEffect, useRef } from 'react';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,8 +43,8 @@ const UserProfileSettings = ({ user, onUpdate }) => {
 
   const pickFile = (file) => {
     if (!file) return;
-    if (file.size > 2 * 1024 * 1024) {
-      toast({ variant: 'destructive', title: 'File too large', description: 'Please choose an image smaller than 2MB.' });
+    if (file.size > MAX_PHOTO_INPUT_BYTES) {
+      toast({ variant: 'destructive', title: 'File too large', description: 'Please choose an image smaller than 15MB.' });
       return;
     }
     const ok = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/gif'].includes(file.type);
@@ -194,7 +195,7 @@ const UserProfileSettings = ({ user, onUpdate }) => {
               >
                 <Upload className="mx-auto mb-2 h-5 w-5 text-[var(--ds-text-secondary,#5B6B61)]" />
                 <p className="text-sm text-[var(--ds-text-primary,#122018)]">Click or drag image here to upload</p>
-                <p className="mt-1 text-xs text-[var(--ds-text-secondary,#5B6B61)]">JPG, PNG, GIF, WEBP — max 2MB</p>
+                <p className="mt-1 text-xs text-[var(--ds-text-secondary,#5B6B61)]">JPG, PNG, GIF, WEBP — max 15MB</p>
                 {avatarFile && (
                   <p className="mt-2 text-xs text-[var(--ds-success,#059669)]">Selected: {avatarFile.name}</p>
                 )}

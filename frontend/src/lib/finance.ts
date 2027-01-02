@@ -269,3 +269,52 @@ export function remainingForBillingMonth(input: {
   const paid = sumPaidForBillingMonth(input)
   return Math.max(0, Math.round((due - paid) * 100) / 100)
 }
+
+/**
+ * Split "pay the whole class" into one installment per unpaid billing month,
+ * first month to last. Never exceeds a month's due or the program balance
+ * (the database enforces both caps).
+ */
+export function planFullClassPayment(input: {
+  months: string[]
+  cls?: FinanceClass | null
+  enrollment?: FinanceEnrollment | null
+  payments?: FinancePayment[] | null
+  studentId?: string | null
+  classId?: string | null
+}): { installments: { month: string; amount: number }[]; total: number; uncovered: number } {
+  const toCents = (n: number) => Math.round(n * 100)
+  const monthlyFee = computeMonthlyFee(input.cls, input.enrollment)
+  const paidCents = (input.payments || [])
+    .filter(
+      (p) =>
+        p.student_id === input.studentId &&
+        p.class_id === input.classId &&
+        p.is_registration_fee !== true &&
+        isCompletedPayment(p),
+    )
+    .reduce((sum, p) => sum + toCents(Number(p.amount || 0)), 0)
+
+  let leftCents = Math.max(0, toCents(computeNetProgramTuition(input.cls, input.enrollment)) - paidCents)
+  let totalCents = 0
+  const installments: { month: string; amount: number }[] = []
+
+  for (const month of input.months) {
+    const due = toCents(
+      remainingForBillingMonth({
+        monthlyFee: toCents(monthlyFee) / 100,
+        payments: input.payments,
+        month,
+        studentId: input.studentId,
+        classId: input.classId,
+      }),
+    )
+    const cents = Math.min(due, leftCents)
+    if (cents <= 0) continue
+    installments.push({ month, amount: cents / 100 })
+    leftCents -= cents
+    totalCents += cents
+  }
+
+  return { installments, total: totalCents / 100, uncovered: leftCents / 100 }
+}

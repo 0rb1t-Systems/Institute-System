@@ -1,3 +1,4 @@
+import ClassSelect from '@/components/ClassSelect';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Helmet } from 'react-helmet';
 import AnimatedPage from '@/components/AnimatedPage';
@@ -181,12 +182,10 @@ const AttendancePage = () => {
               <CardContent className="pt-6 grid gap-4 md:grid-cols-2">
                   <div className="space-y-2">
                       <Label>Select Class</Label>
-                      <Select value={selectedClassId} onValueChange={setSelectedClassId}>
-                          <SelectTrigger><SelectValue placeholder="Choose Class" /></SelectTrigger>
-                          <SelectContent className="max-h-60">
-                              {availableClasses.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-                          </SelectContent>
-                      </Select>
+                      <ClassSelect
+                        value={selectedClassId} onValueChange={setSelectedClassId}
+                        classes={availableClasses} placeholder="Choose Class"
+                      />
                   </div>
                   <div className="space-y-2">
                       <Label>Date</Label>

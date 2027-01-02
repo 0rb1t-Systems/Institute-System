@@ -1,3 +1,4 @@
+import ClassSelect from '@/components/ClassSelect';
 import React, { useState, useMemo, useEffect } from 'react';
 import { Helmet } from 'react-helmet';
 import AnimatedPage from '@/components/AnimatedPage';
@@ -24,11 +25,11 @@ import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { formatCurrency, formatDate, getMonthsBetween } from '@/lib/utils';
 import { getRegistrationFeeAmount } from '@/lib/institution';
-import { computeStudentBalance, mustPayRegistrationFirst, remainingForBillingMonth, hasCompletedRegistrationPayment } from '@/lib/finance';
+import { computeStudentBalance, mustPayRegistrationFirst, remainingForBillingMonth, hasCompletedRegistrationPayment, planFullClassPayment } from '@/lib/finance';
 
 // --- Payment Form Component ---
 const PaymentForm = ({ closeDialog, preSelectedStudentId, preSelectedClassId, existingPayment, financials, initialMode = 'payment' }) => {
-  const { students, classes, enrollments, addPayment, updatePaymentData, deletePaymentData, payments } = useData();
+  const { students, classes, enrollments, addPayment, addFullClassPayment, updatePaymentData, deletePaymentData, payments } = useData();
   const { institution, user } = useAuth();
   const { toast } = useToast();
   const registrationFee = getRegistrationFeeAmount(institution);
@@ -99,6 +100,20 @@ const PaymentForm = ({ closeDialog, preSelectedStudentId, preSelectedClassId, ex
       if (!activeClass?.start_date || !activeClass?.end_date) return [];
       return getMonthsBetween(activeClass.start_date, activeClass.end_date);
   }, [activeClass]);
+
+  // "Full class": every unpaid month, first to last, recorded in one go.
+  const fullPlan = useMemo(
+      () => planFullClassPayment({
+        months: validMonths,
+        cls: activeClass,
+        enrollment: activeEnrollment,
+        payments,
+        studentId: formData.student_id,
+        classId: formData.class_id,
+      }),
+      [validMonths, activeClass, activeEnrollment, payments, formData.student_id, formData.class_id],
+  )
+  const [saving, setSaving] = useState(false)
 
   const paidByMonth = useMemo(() => {
       const map = new Map<string, number>()
@@ -311,6 +326,15 @@ const PaymentForm = ({ closeDialog, preSelectedStudentId, preSelectedClassId, ex
               }
           }
       }
+      if (formData.type === 'full') {
+          if (!formData.student_id || !formData.class_id) return { valid: false };
+          if (!validMonths.length) {
+              return { valid: false, error: 'Set the class start and end dates first.' };
+          }
+          if (!fullPlan.installments.length) {
+              return { valid: false, error: 'This class is already fully paid.' };
+          }
+      }
       if (formData.type === 'tuition') {
           if (!formData.student_id) return { valid: false };
           if (!formData.class_id) return { valid: false };
@@ -365,6 +389,7 @@ const PaymentForm = ({ closeDialog, preSelectedStudentId, preSelectedClassId, ex
     registrationFee,
     isEditing,
     canZeroOrDelete,
+    fullPlan,
   ]);
 
   const handleDeletePayment = async () => {
@@ -383,8 +408,9 @@ const PaymentForm = ({ closeDialog, preSelectedStudentId, preSelectedClassId, ex
 
   const handleSubmit = async (e) => {
       e.preventDefault();
-      if (!validation.valid) return;
+      if (!validation.valid || saving) return;
 
+      setSaving(true);
       try {
           const isRegistration = formData.type === 'registration';
           if (requiresRegistrationFirst && !isRegistration) {
@@ -427,7 +453,17 @@ const PaymentForm = ({ closeDialog, preSelectedStudentId, preSelectedClassId, ex
               status: formData.status
           };
           
-          if (isEditing) {
+          if (formData.type === 'full') {
+              await addFullClassPayment({
+                  ...paymentPayload,
+                  notes: formData.notes,
+                  installments: fullPlan.installments,
+              });
+              toast({
+                  title: "Success",
+                  description: `${fullPlan.installments.length} month(s) recorded: ${formatCurrency(fullPlan.total)}.`,
+              });
+          } else if (isEditing) {
               await updatePaymentData(existingPayment.id, paymentPayload);
               toast({ title: "Success", description: MESSAGES.SUCCESS.UPDATED });
           } else {
@@ -440,6 +476,8 @@ const PaymentForm = ({ closeDialog, preSelectedStudentId, preSelectedClassId, ex
           closeDialog();
       } catch(e) {
           notify.error(e, { context: 'FinancePage - savePayment', fallback: { title: 'Error', description: MESSAGES.DOMAIN.PAYMENT_SAVE } });
+      } finally {
+          setSaving(false);
       }
   };
 
@@ -481,6 +519,9 @@ const PaymentForm = ({ closeDialog, preSelectedStudentId, preSelectedClassId, ex
                       {!requiresRegistrationFirst && (
                         <SelectItem value="tuition">Tuition / Class Fee</SelectItem>
                       )}
+                      {!requiresRegistrationFirst && !isEditing && (
+                        <SelectItem value="full">Full Class (first to last month)</SelectItem>
+                      )}
                       {((!hasExistingRegFee && registrationFee > 0) || requiresRegistrationFirst || (isEditing && existingPayment?.is_registration_fee)) && (
                           <SelectItem value="registration">Registration Fee ({formatCurrency(registrationFee)})</SelectItem>
                       )}
@@ -491,21 +532,15 @@ const PaymentForm = ({ closeDialog, preSelectedStudentId, preSelectedClassId, ex
               </Select>
           </div>
 
-          {(formData.type === 'tuition' || formData.type === 'registration') && (
+          {(formData.type === 'tuition' || formData.type === 'registration' || formData.type === 'full') && (
               <>
                 <div className={formData.type === 'tuition' ? 'grid grid-cols-1 sm:grid-cols-2 gap-4' : 'space-y-2'}>
                     <div className="space-y-2">
                         <Label>Class</Label>
-                        <Select value={formData.class_id} onValueChange={(v) => setFormData({...formData, class_id: v, month_paid: ''})}>
-                            <SelectTrigger><SelectValue placeholder="Select class..." /></SelectTrigger>
-                            <SelectContent>
-                                {studentClasses.length > 0 ? (
-                                    studentClasses.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)
-                                ) : (
-                                    <SelectItem value="none" disabled>No enrolled classes found</SelectItem>
-                                )}
-                            </SelectContent>
-                        </Select>
+                        <ClassSelect
+                          value={formData.class_id} onValueChange={(v) => setFormData({...formData, class_id: v, month_paid: ''})}
+                          classes={studentClasses} placeholder={studentClasses.length ? 'Select class...' : 'No enrolled classes found'}
+                        />
                     </div>
                     {formData.type === 'tuition' && (
                     <div className="space-y-2">
@@ -560,7 +595,7 @@ const PaymentForm = ({ closeDialog, preSelectedStudentId, preSelectedClassId, ex
                     </div>
                     )}
                 </div>
-                {validation.error && (formData.type === 'tuition' || formData.type === 'registration') && (
+                {validation.error && (formData.type === 'tuition' || formData.type === 'registration' || formData.type === 'full') && (
                     <Alert variant="destructive" className="py-2">
                         <AlertCircle className="h-4 w-4" />
                         <AlertTitle>Invalid Selection</AlertTitle>
@@ -568,6 +603,27 @@ const PaymentForm = ({ closeDialog, preSelectedStudentId, preSelectedClassId, ex
                     </Alert>
                 )}
               </>
+          )}
+
+          {formData.type === 'full' && fullPlan.installments.length > 0 && (
+              <div className="rounded-md border border-[var(--ds-border,#DDE5DF)] bg-[var(--ds-surface-muted,#F7FAF8)] p-3 text-sm">
+                  <p className="mb-2 font-medium">
+                      {fullPlan.installments.length} month(s): {fullPlan.installments[0].month} to {fullPlan.installments[fullPlan.installments.length - 1].month}
+                  </p>
+                  <ul className="max-h-32 space-y-1 overflow-y-auto">
+                      {fullPlan.installments.map((i) => (
+                          <li key={i.month} className="flex justify-between">
+                              <span>{i.month}</span>
+                              <span className="font-mono">{formatCurrency(i.amount)}</span>
+                          </li>
+                      ))}
+                  </ul>
+                  {fullPlan.uncovered >= 1 && (
+                      <p className="mt-2 text-[var(--ds-warning,#C2410C)]">
+                          {formatCurrency(fullPlan.uncovered)} stays unpaid: the class dates cover fewer months than its duration.
+                      </p>
+                  )}
+              </div>
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -584,10 +640,10 @@ const PaymentForm = ({ closeDialog, preSelectedStudentId, preSelectedClassId, ex
                           ? registrationFee
                           : undefined
                     }
-                    value={formData.amount} 
+                    value={formData.type === 'full' ? fullPlan.total.toFixed(2) : formData.amount} 
                     onChange={e => setFormData({...formData, amount: e.target.value})} 
                     required 
-                    readOnly={formData.type === 'registration' && !isEditing}
+                    readOnly={(formData.type === 'registration' && !isEditing) || formData.type === 'full'}
                     className={validation.isOverAmount ? 'border-[var(--ds-danger,#DC2626)] focus-visible:ring-[var(--ds-danger,#DC2626)]' : undefined}
                   />
                   {isEditing && canZeroOrDelete ? (
@@ -650,7 +706,7 @@ const PaymentForm = ({ closeDialog, preSelectedStudentId, preSelectedClassId, ex
               <Button 
                 type="submit" 
                 className={`w-full disabled:opacity-50 disabled:cursor-not-allowed ${formData.status === 'pending' ? 'bg-[var(--ds-warning,#C2410C)] hover:bg-[var(--ds-warning,#C2410C)]/90' : ''}`}
-                disabled={!validation.valid}
+                disabled={!validation.valid || saving}
               >
                 {validation.isDuplicate ? "Month fully paid" : validation.isOverAmount ? "Amount too high" : (isEditing ? "Update Record" : (initialMode === 'charge' ? "Create Charge" : "Record Payment"))}
               </Button>

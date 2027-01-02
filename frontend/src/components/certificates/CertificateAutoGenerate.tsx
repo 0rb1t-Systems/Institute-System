@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import ClassSelect from '@/components/ClassSelect';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -571,25 +572,14 @@ const CertificateAutoGenerate = ({ onGenerationComplete }) => {
           </div>
 
           <div className="grid md:grid-cols-2 gap-2">
-            <Select
+            <ClassSelect
               value={selectedClass}
               onValueChange={(v) => {
                 setSelectedClass(v);
                 setSelectedStudent('');
               }}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="All classes" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All classes</SelectItem>
-                {classes.map((c) => (
-                  <SelectItem key={c.id} value={c.id}>
-                    {c.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              classes={classes} extraOptions={[{ value: 'all', label: 'All classes' }]} placeholder="All classes"
+            />
             <Select
               value={selectedStudent || 'all'}
               onValueChange={(v) => setSelectedStudent(v === 'all' ? '' : v)}

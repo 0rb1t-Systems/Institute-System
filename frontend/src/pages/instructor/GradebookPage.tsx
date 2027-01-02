@@ -1,3 +1,4 @@
+import ClassSelect from '@/components/ClassSelect';
 import React, { useState, useMemo } from 'react';
 import { Helmet } from 'react-helmet';
 import AnimatedPage from '@/components/AnimatedPage';
@@ -155,18 +156,10 @@ const GradebookPage = () => {
       />
 
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
-        <Select value={selectedClassId} onValueChange={setSelectedClassId}>
-          <SelectTrigger className="w-full sm:w-[300px]">
-            <SelectValue placeholder="Select a Class" />
-          </SelectTrigger>
-          <SelectContent className="max-h-60">
-            {availableClasses.map((c) => (
-              <SelectItem key={c.id} value={c.id}>
-                {c.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <ClassSelect
+          value={selectedClassId} onValueChange={setSelectedClassId}
+          classes={availableClasses} placeholder="Select a Class" className="w-full sm:w-[300px]"
+        />
         {selectedClassId && canUseTranscriptsCertificates && (
           <Button onClick={handleFinalize} disabled={finalizing || planLoading}>
             {finalizing ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <ScrollText className="h-4 w-4 mr-2" />}

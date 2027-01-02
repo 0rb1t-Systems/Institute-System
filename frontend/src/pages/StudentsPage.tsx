@@ -1,3 +1,4 @@
+import ClassSelect from '@/components/ClassSelect';
 import React, { useState, useMemo } from 'react';
 import { Helmet } from 'react-helmet';
 import { useNavigate, Link } from 'react-router-dom';
@@ -200,14 +201,10 @@ const ManualTransferDialog = ({ student, closeDialog }) => {
                   <Label className="text-slate-400 text-xs uppercase">
                     {mode === 'transfer' ? 'To class' : 'Class'}
                   </Label>
-                  <Select value={selectedClassId} onValueChange={setSelectedClassId}>
-                      <SelectTrigger><SelectValue placeholder="Choose a class..." /></SelectTrigger>
-                      <SelectContent>
-                          {availableClasses.map((c) => (
-                              <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                          ))}
-                      </SelectContent>
-                  </Select>
+                  <ClassSelect
+                    value={selectedClassId} onValueChange={setSelectedClassId}
+                    classes={availableClasses} placeholder="Choose a class..."
+                  />
                   {availableClasses.length === 0 && (
                     <p className="text-xs text-slate-400">
                       This student is already enrolled in every active class.

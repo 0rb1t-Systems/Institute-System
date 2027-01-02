@@ -1,3 +1,4 @@
+import ClassSelect from '@/components/ClassSelect';
 import React, { useState, useMemo } from 'react';
 import { Helmet } from 'react-helmet';
 import AnimatedPage from '@/components/AnimatedPage';
@@ -265,19 +266,11 @@ const InstructorEarningsPage = () => {
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
             </div>
-            <Select value={classFilter} onValueChange={setClassFilter}>
-              <SelectTrigger className="w-full sm:w-[220px] bg-slate-950 border-slate-800">
-                <SelectValue placeholder="Filter by Class" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Classes</SelectItem>
-                {myClassOptions.map((c) => (
-                  <SelectItem key={c.id} value={c.id}>
-                    {c.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <ClassSelect
+              value={classFilter} onValueChange={setClassFilter}
+              classes={myClassOptions} extraOptions={[{ value: 'all', label: 'All Classes' }]} placeholder="Filter by Class"
+              className="w-full sm:w-[220px] bg-slate-950 border-slate-800"
+            />
             <Select value={monthFilter} onValueChange={setMonthFilter}>
               <SelectTrigger className="w-full sm:w-[180px] bg-slate-950 border-slate-800">
                 <SelectValue />

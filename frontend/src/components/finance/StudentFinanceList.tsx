@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import ClassSelect from '@/components/ClassSelect';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
@@ -61,20 +62,11 @@ const StudentFinanceList = ({ students, financials, classes = [], onRecordPaymen
                <p className="text-sm text-[var(--ds-text-secondary,#5B6B61)]">{filteredData.length} Students Found</p>
            </div>
            <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center md:w-auto">
-              <Select value={classFilter} onValueChange={handleClassFilterChange}>
-                <SelectTrigger className="h-9 w-full sm:w-[200px]">
-                  <SelectValue placeholder="Filter by class" />
-                </SelectTrigger>
-                <SelectContent className="max-h-60">
-                  <SelectItem value="all">All Classes</SelectItem>
-                  <SelectItem value="none">Not Enrolled</SelectItem>
-                  {classOptions.map((cls) => (
-                    <SelectItem key={cls.id} value={cls.id}>
-                      {cls.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <ClassSelect
+                value={classFilter} onValueChange={handleClassFilterChange}
+                classes={classOptions} extraOptions={[{ value: 'all', label: 'All Classes' }, { value: 'none', label: 'Not Enrolled' }]}
+                placeholder="Filter by class" className="h-9 w-full sm:w-[200px]"
+              />
               <div className="relative w-full sm:w-64">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-[var(--ds-text-tertiary,#8A978E)]" />
                 <Input 

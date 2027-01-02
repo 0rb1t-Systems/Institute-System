@@ -1,3 +1,4 @@
+import ClassSelect from '@/components/ClassSelect';
 import React, { useState, useMemo, useRef } from 'react';
 import { Helmet } from 'react-helmet';
 import { useNavigate } from 'react-router-dom';
@@ -358,7 +359,7 @@ const AssignmentsPage = () => {
                     </div>
                     <div className="space-y-2">
                         <Label>Class</Label>
-                        <Select
+                        <ClassSelect
                           value={formData.class_id}
                           onValueChange={(val) => {
                             const cls = classes.find((c) => c.id === val);
@@ -369,12 +370,8 @@ const AssignmentsPage = () => {
                               course_id: classCourseList.length === 1 ? classCourseList[0].id : '',
                             });
                           }}
-                        >
-                            <SelectTrigger><SelectValue placeholder="Select class" /></SelectTrigger>
-                            <SelectContent>
-                                {availableClasses.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-                            </SelectContent>
-                        </Select>
+                          classes={availableClasses} placeholder="Select class"
+                        />
                     </div>
                     {selectedClassCourses.length > 0 && (
                       <div className="space-y-2">

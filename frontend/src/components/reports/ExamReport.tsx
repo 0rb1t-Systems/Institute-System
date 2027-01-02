@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react'
 import { useData } from '@/contexts/DataContext'
 import { useAuth } from '@/contexts/AuthContext'
+import ClassSelect from '@/components/ClassSelect';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -229,19 +230,11 @@ const ExamReport = () => {
       <div className="flex flex-col gap-3 rounded-lg border border-[var(--ds-border,#DDE5DF)] bg-[var(--ds-surface-muted,#F7FAF8)] p-4 md:flex-row md:items-end md:gap-3">
         <div className="min-w-0 flex-1 space-y-2">
           <Label>Filter by Class</Label>
-          <Select value={classFilter} onValueChange={setClassFilter}>
-            <SelectTrigger className="w-full bg-[var(--ds-surface,#fff)]">
-              <SelectValue placeholder="All Classes" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Classes</SelectItem>
-              {classes.map((c) => (
-                <SelectItem key={c.id} value={c.id}>
-                  {c.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <ClassSelect
+            value={classFilter} onValueChange={setClassFilter}
+            classes={classes} extraOptions={[{ value: 'all', label: 'All Classes' }]} placeholder="All Classes"
+            className="bg-[var(--ds-surface,#fff)]"
+          />
         </div>
         <div className="min-w-0 flex-1 space-y-2">
           <Label>Filter by Course</Label>

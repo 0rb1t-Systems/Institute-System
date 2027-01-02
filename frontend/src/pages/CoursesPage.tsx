@@ -1,3 +1,4 @@
+import { describeDeleteImpact } from '@/lib/deleteImpact';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import AnimatedPage from '@/components/AnimatedPage';
@@ -668,6 +669,9 @@ const CoursesPage = () => {
         diplomaSemesters = [],
         deleteDiplomaData,
         deleteCourse,
+        classes,
+        enrollments,
+        payments,
     } = useData();
     const { user } = useAuth();
     const canManagePrograms = user?.role === 'admin' || user?.role === 'staff';
@@ -762,6 +766,17 @@ const CoursesPage = () => {
                         <AlertDialogDescription>
                             This action cannot be undone. This will permanently delete the {itemToDelete?.type} 
                             {itemToDelete?.type === 'diploma' ? ' and decouple all linked courses' : ''}.
+                            {itemToDelete && itemToDelete.type !== 'diploma' && (() => {
+                                const classIds = classes.filter((c) => c.course_id === itemToDelete.id).map((c) => c.id);
+                                return (
+                                    <span className="mt-2 block">
+                                        Its {classIds.length} class(es) are deleted too, with their enrollments, payments, attendance, exams and results.
+                                        <span className="mt-1 block font-medium text-[var(--ds-danger,#DC2626)]">
+                                            {describeDeleteImpact({ classIds, enrollments, payments })}
+                                        </span>
+                                    </span>
+                                );
+                            })()}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>

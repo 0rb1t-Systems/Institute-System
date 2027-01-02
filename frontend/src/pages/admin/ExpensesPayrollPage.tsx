@@ -13,7 +13,8 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Trash2, Plus, Repeat, Pencil } from 'lucide-react';
+import { Trash2, Plus, Repeat, Pencil, FileText } from 'lucide-react';
+import ExpenseInvoiceDialog from '@/components/finance/ExpenseInvoiceDialog';
 import { useToast } from '@/components/ui/use-toast';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { notify, MESSAGES } from '@/lib/notify';
@@ -65,6 +66,7 @@ const ExpensesPayrollPage = () => {
   const { toast } = useToast();
 
   // --- Expense register ---
+  const [invoiceExpense, setInvoiceExpense] = useState(null);
   const [expenseForm, setExpenseForm] = useState(emptyExpenseForm);
   const [savingExpense, setSavingExpense] = useState(false);
   const [editExpenseTarget, setEditExpenseTarget] = useState(null);
@@ -442,6 +444,9 @@ const ExpensesPayrollPage = () => {
                           </Badge>
                         </TableCell>
                         <TableCell className="flex gap-1">
+                          <Button size="sm" variant="outline" onClick={() => setInvoiceExpense(row)}>
+                            <FileText className="mr-1 h-4 w-4" /> Invoice
+                          </Button>
                           {isAdminOrFinance && (
                             <>
                               <Button size="sm" variant="outline" onClick={() => toggleExpenseStatus(row)}>
@@ -790,6 +795,7 @@ const ExpensesPayrollPage = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <ExpenseInvoiceDialog expense={invoiceExpense} onClose={() => setInvoiceExpense(null)} />
     </AnimatedPage>
   );
 };

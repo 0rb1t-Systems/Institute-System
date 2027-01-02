@@ -1,3 +1,4 @@
+import ClassSelect from '@/components/ClassSelect';
 import React, { useMemo, useState } from 'react';
 import { useData } from '@/contexts/DataContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -27,11 +28,11 @@ const kpiIcon = (Icon: React.ComponentType<{ className?: string; strokeWidth?: n
 const AffiliateReport = () => {
   const {
     users,
-    students,
+    students: allStudents,
     payments,
-    enrollments,
+    enrollments: allEnrollments,
     classes,
-    affiliateSettlements = [],
+    affiliateSettlements: allAffiliateSettlements = [],
     generalRegistrations = [],
   } = useData();
   const { user, institution } = useAuth();
@@ -39,6 +40,19 @@ const AffiliateReport = () => {
   const isAdmin = user?.role === 'admin';
   const canManagePrograms = user?.role === 'admin' || user?.role === 'staff';
   const [manageAffiliateId, setManageAffiliateId] = useState(null);
+  const [classFilter, setClassFilter] = useState('all');
+  const { students, enrollments, affiliateSettlements } = useMemo(() => {
+    if (classFilter === 'all') {
+      return { students: allStudents, enrollments: allEnrollments, affiliateSettlements: allAffiliateSettlements };
+    }
+    const inClass = allEnrollments.filter((e) => e.class_id === classFilter);
+    const ids = new Set(inClass.map((e) => e.student_id));
+    return {
+      students: allStudents.filter((s) => ids.has(s.id)),
+      enrollments: inClass,
+      affiliateSettlements: allAffiliateSettlements.filter((s) => s.class_id === classFilter),
+    };
+  }, [classFilter, allStudents, allEnrollments, allAffiliateSettlements]);
   const ratePct = rateToPercent(getAffiliateCommissionRate(institution), 1);
   const referralLink = `${getTenantBaseUrl(institution)}/register${user?.id ? `?ref=${user.id}` : ''}`;
 
@@ -201,6 +215,13 @@ const AffiliateReport = () => {
             {ratePct.toFixed(1)}%
           </span>
         </p>
+        <ClassSelect
+          value={classFilter}
+          onValueChange={setClassFilter}
+          classes={classes}
+          extraOptions={[{ value: 'all', label: 'All Classes' }]}
+          className="w-full sm:ml-auto sm:w-64"
+        />
         {isAdmin ? (
           <Button onClick={generatePDF} variant="outline" size="sm">
             <FileDown className="mr-2 h-4 w-4" /> Export PDF

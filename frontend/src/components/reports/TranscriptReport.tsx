@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useData } from '@/contexts/DataContext';
 import { useAuth } from '@/contexts/AuthContext';
+import ClassSelect from '@/components/ClassSelect';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -53,15 +54,10 @@ const TranscriptReport = () => {
                     <div className="mb-6 flex flex-col gap-3 rounded-lg border border-[var(--ds-border,#DDE5DF)] bg-[var(--ds-surface-muted,#F7FAF8)] p-4 md:flex-row md:items-end">
                         <div className="min-w-0 flex-1 space-y-2">
                             <Label>Filter by Class</Label>
-                            <Select value={selectedClassId} onValueChange={setSelectedClassId}>
-                                <SelectTrigger className="w-full"><SelectValue placeholder="Select Class" /></SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">All Students</SelectItem>
-                                    {classes.map(c => (
-                                        <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
+                            <ClassSelect
+                              value={selectedClassId} onValueChange={setSelectedClassId}
+                              classes={classes} extraOptions={[{ value: 'all', label: 'All Students' }]} placeholder="Select Class"
+                            />
                         </div>
                         <div className="min-w-0 flex-[1.4] space-y-2">
                             <Label>Search Student</Label>

@@ -1,6 +1,7 @@
 import React, { useMemo, useState, useEffect, useRef } from 'react';
 import { useData } from '@/contexts/DataContext';
 import { useAuth } from '@/contexts/AuthContext';
+import ClassSelect from '@/components/ClassSelect';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -1132,19 +1133,11 @@ const TranscriptView = ({ studentId, onClose, initialClassId }: any) => {
             <div className="bg-slate-50 p-3 sm:p-4 border-b rounded-lg shadow w-full max-w-[210mm] flex flex-col md:flex-row gap-4 justify-between items-stretch md:items-center print:hidden">
                 <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full md:w-auto min-w-0">
                     <span className="text-sm font-bold text-black shrink-0">Program / Class:</span>
-                    <Select value={selectedClassId || undefined} onValueChange={setSelectedClassId}>
-                        <SelectTrigger className="w-full md:w-[300px] bg-white border-black text-black font-bold">
-                            <SelectValue placeholder="Select Class" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {studentClasses.map(cls => (
-                                <SelectItem key={cls.id} value={cls.id}>
-                                  {cls.name}
-                                  {cls.diploma_id ? ' (Diploma)' : cls.course_id ? ' (Course)' : ''}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
+                    <ClassSelect
+                      value={selectedClassId} onValueChange={setSelectedClassId}
+                      classes={studentClasses.map(cls => ({ id: cls.id, name: `${cls.name}${cls.diploma_id ? ' (Diploma)' : cls.course_id ? ' (Course)' : ''}` }))}
+                      className="w-full md:w-[300px] bg-white border-black text-black font-bold"
+                    />
                 </div>
                 <div className="flex flex-wrap gap-2 items-center">
                     {canDownload && (

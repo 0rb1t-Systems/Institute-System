@@ -39,6 +39,7 @@ import {
   ZoomOut,
   Maximize2,
 } from 'lucide-react'
+import ClassSelect from '@/components/ClassSelect';
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -3010,19 +3011,10 @@ const CertificateLogoPageBuilder = ({
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="builder-template-class">Class (optional)</Label>
-            <select
-              id="builder-template-class"
-              className="h-10 w-full rounded-md border border-[var(--ds-border,#DDE5DF)] bg-[var(--ds-surface,#fff)] px-3 text-sm text-[var(--ds-text-primary,#122018)] outline-none focus:border-[var(--ds-accent,#1F8A5B)] focus:ring-1 focus:ring-[var(--ds-focus-ring,#1F8A5B)]"
-              value={classId}
-              onChange={(e) => setClassId(e.target.value)}
-            >
-              <option value="">All classes</option>
-              {classes.map((cls) => (
-                <option key={cls.id} value={cls.id}>
-                  {cls.name}
-                </option>
-              ))}
-            </select>
+            <ClassSelect
+              id="builder-template-class" value={classId} onValueChange={setClassId}
+              classes={classes} extraOptions={[{ value: '', label: 'All classes' }]}
+            />
             <p className="text-[11px] text-[var(--ds-text-secondary,#5B6B61)]">
               When you generate that class, student and class names print on this design.
             </p>

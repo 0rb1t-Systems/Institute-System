@@ -1,3 +1,4 @@
+import ClassSelect from '@/components/ClassSelect';
 import React, { useState, useMemo } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -296,17 +297,11 @@ const StudentRegistrationModal = ({ isOpen, onClose, onSuccess, classes, users }
                             </div>
                             <div className="space-y-1">
                                 <Label className="text-slate-300">Initial Class Enrollment</Label>
-                                <Select value={formData.class_id} onValueChange={(v) => setFormData(p => ({...p, class_id: v}))}>
-                                    <SelectTrigger className="bg-slate-950 border-slate-800 text-white">
-                                        <SelectValue placeholder="Select Class" />
-                                    </SelectTrigger>
-                                    <SelectContent className="bg-slate-900 border-slate-800 text-white">
-                                        <SelectItem value="none">Register Only (No Class)</SelectItem>
-                                        {activeClasses.map(c => (
-                                            <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
+                                <ClassSelect
+                                  value={formData.class_id} onValueChange={(v) => setFormData(p => ({...p, class_id: v}))}
+                                  classes={activeClasses} extraOptions={[{ value: 'none', label: 'Register Only (No Class)' }]} placeholder="Select Class"
+                                  className="bg-slate-950 border-slate-800 text-white"
+                                />
                             </div>
                         </div>
                     </div>

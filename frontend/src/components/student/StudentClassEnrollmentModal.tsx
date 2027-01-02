@@ -1,3 +1,4 @@
+import ClassSelect from '@/components/ClassSelect';
 import React, { useState } from 'react';
 import {
   Dialog,
@@ -60,27 +61,12 @@ const StudentClassEnrollmentModal = ({
         <div className="grid gap-4 py-4">
           <div className="space-y-2">
             <Label htmlFor="class-select" className="text-slate-200">Select Class</Label>
-            <Select value={selectedClassId} onValueChange={setSelectedClassId}>
-              <SelectTrigger id="class-select" className="bg-slate-900 border-slate-700 text-white">
-                <SelectValue placeholder="Choose a class..." />
-              </SelectTrigger>
-              <SelectContent className="bg-slate-900 border-slate-700 text-white">
-                {availableClasses.length > 0 ? (
-                  availableClasses.map((cls) => (
-                    <SelectItem key={cls.id} value={cls.id}>
-                      <div className="flex items-center justify-between w-full gap-2">
-                        <span>{cls.name}</span>
-                        <span className={`text-xs px-2 py-0.5 rounded-full ${cls.is_active ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'}`}>
-                          {cls.is_active ? 'Active' : 'Suspended'}
-                        </span>
-                      </div>
-                    </SelectItem>
-                  ))
-                ) : (
-                  <SelectItem value="none" disabled>No new classes available</SelectItem>
-                )}
-              </SelectContent>
-            </Select>
+            <ClassSelect
+              id="class-select" value={selectedClassId} onValueChange={setSelectedClassId}
+              classes={availableClasses.map((cls) => ({ id: cls.id, name: cls.is_active ? cls.name : `${cls.name} (Suspended)` }))}
+              placeholder={availableClasses.length ? 'Choose a class...' : 'No new classes available'}
+              className="bg-slate-900 border-slate-700 text-white"
+            />
           </div>
         </div>
 

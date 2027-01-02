@@ -1,4 +1,5 @@
 import React from 'react';
+import ClassSelect from '@/components/ClassSelect';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
@@ -50,17 +51,10 @@ const AttendanceReportFilters = ({ filters, setFilters, availableClasses, clearF
         <div className="grid gap-6 md:grid-cols-3 items-end">
           <div className="space-y-2">
               <Label>Class</Label>
-              <Select value={filters.classId} onValueChange={(val) => handleFilterChange('classId', val)} disabled={isExporting}>
-                  <SelectTrigger>
-                      <SelectValue placeholder="All Classes" />
-                  </SelectTrigger>
-                  <SelectContent>
-                      <SelectItem value="all">All Classes</SelectItem>
-                      {availableClasses.map(c => (
-                          <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                      ))}
-                  </SelectContent>
-              </Select>
+              <ClassSelect
+                value={filters.classId} onValueChange={(val) => handleFilterChange('classId', val)} disabled={isExporting}
+                classes={availableClasses} extraOptions={[{ value: 'all', label: 'All Classes' }]} placeholder="All Classes"
+              />
           </div>
 
           <div className="space-y-2">

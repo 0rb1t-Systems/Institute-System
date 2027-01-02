@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useData } from '@/contexts/DataContext';
+import ClassSelect from '@/components/ClassSelect';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -245,19 +246,10 @@ const AttendanceReport = () => {
                         </div>
                         <div className="space-y-2">
                             <Label>Filter by Class</Label>
-                            <Select value={classFilter} onValueChange={setClassFilter}>
-                                <SelectTrigger>
-                                    <SelectValue placeholder="All Classes" />
-                                </SelectTrigger>
-                                <SelectContent className="max-h-[300px]">
-                                    <SelectItem value="all">All Classes</SelectItem>
-                                    {classes.map((c) => (
-                                        <SelectItem key={c.id} value={c.id}>
-                                            {c.name}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
+                            <ClassSelect
+                              value={classFilter} onValueChange={setClassFilter}
+                              classes={classes} extraOptions={[{ value: 'all', label: 'All Classes' }]} placeholder="All Classes"
+                            />
                         </div>
                         <div className="space-y-2">
                             <Label>Filter by Instructor</Label>

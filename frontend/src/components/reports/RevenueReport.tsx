@@ -1,3 +1,4 @@
+import ClassSelect from '@/components/ClassSelect';
 import React, { useState, useMemo } from 'react';
 import { useData } from '@/contexts/DataContext';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -29,10 +30,34 @@ const paymentIncomeType = (p) => {
 
 const RevenueReport = () => {
   const {
-    payments, students, classes,
-    instructorEarnings = [], affiliateSettlements = [],
-    consultancyPayments = [], otherIncome = [], expenses = [], payrollRecords = [],
+    payments: allPayments, students, classes,
+    instructorEarnings: allInstructorEarnings = [], affiliateSettlements: allAffiliateSettlements = [],
+    consultancyPayments: allConsultancyPayments = [], otherIncome: allOtherIncome = [],
+    expenses: allExpenses = [], payrollRecords: allPayrollRecords = [],
   } = useData();
+  const [classFilter, setClassFilter] = useState('all');
+
+  // With a class selected, only money tied to that class counts. Consultancy,
+  // other income, payroll and operating expenses are not class-scoped.
+  const scoped = useMemo(() => {
+    const isAll = classFilter === 'all';
+    const ofClass = (rows) => (isAll ? rows || [] : (rows || []).filter((r) => r.class_id === classFilter));
+    const unscoped = (rows) => (isAll ? rows || [] : []);
+    return {
+      payments: ofClass(allPayments),
+      instructorEarnings: ofClass(allInstructorEarnings),
+      affiliateSettlements: ofClass(allAffiliateSettlements),
+      consultancyPayments: unscoped(allConsultancyPayments),
+      otherIncome: unscoped(allOtherIncome),
+      expenses: unscoped(allExpenses),
+      payrollRecords: unscoped(allPayrollRecords),
+    };
+  }, [classFilter, allPayments, allInstructorEarnings, allAffiliateSettlements,
+    allConsultancyPayments, allOtherIncome, allExpenses, allPayrollRecords]);
+  const {
+    payments, instructorEarnings, affiliateSettlements,
+    consultancyPayments, otherIncome, expenses, payrollRecords,
+  } = scoped;
   const [startDate, setStartDate] = useState(() => {
     const d = new Date();
     d.setMonth(d.getMonth() - 1);
@@ -122,7 +147,8 @@ const RevenueReport = () => {
   const generatePDF = () => {
     const doc = new jsPDF();
     doc.text(`Revenue Report`, 14, 20);
-    doc.text(`Period: ${startDate} to ${endDate}`, 14, 28);
+    const classLabel = classFilter === 'all' ? 'All Classes' : classes.find((c) => c.id === classFilter)?.name || '';
+    doc.text(`Period: ${startDate} to ${endDate}  |  ${classLabel}`, 14, 28);
     doc.text(`Gross Collection: ${formatCurrency(grossCollection)}`, 14, 36);
     doc.text(`Expense Total: ${formatCurrency(expenseTotal)}`, 14, 44);
     doc.text(`Net Result: ${formatCurrency(netResult)}`, 14, 52);
@@ -152,6 +178,15 @@ const RevenueReport = () => {
         <div className="grid gap-2">
           <Label>End Date</Label>
           <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+        </div>
+        <div className="grid w-full gap-2 md:w-56">
+          <Label>Class</Label>
+          <ClassSelect
+            value={classFilter}
+            onValueChange={setClassFilter}
+            classes={classes}
+            extraOptions={[{ value: 'all', label: 'All Classes' }]}
+          />
         </div>
         <div className="grid gap-2">
           <Label>Income type</Label>

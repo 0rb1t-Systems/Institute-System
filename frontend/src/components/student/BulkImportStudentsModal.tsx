@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import * as XLSX from 'xlsx';
+import ClassSelect from '@/components/ClassSelect';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -213,17 +214,11 @@ const MAX_IMPORT_ROWS = 500;
           <div className="space-y-4 py-2">
             <div className="space-y-2">
               <Label>Optional class enrollment</Label>
-              <Select value={classId} onValueChange={setClassId}>
-                <SelectTrigger className="bg-slate-950 border-slate-700">
-                  <SelectValue placeholder="No class" />
-                </SelectTrigger>
-                <SelectContent className="bg-slate-950 border-slate-700 text-slate-100">
-                  <SelectItem value="none">No class</SelectItem>
-                  {activeClasses.map((c) => (
-                    <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <ClassSelect
+                value={classId} onValueChange={setClassId}
+                classes={activeClasses} extraOptions={[{ value: 'none', label: 'No class' }]} placeholder="No class"
+                className="bg-slate-950 border-slate-700"
+              />
             </div>
             <div className="space-y-3">
               {headers.map((h) => (

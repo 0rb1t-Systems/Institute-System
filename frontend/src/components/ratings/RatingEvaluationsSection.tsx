@@ -1,3 +1,4 @@
+import ClassSelect from '@/components/ClassSelect';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -503,7 +504,7 @@ export default function RatingEvaluationsSection({ createOpenerRef }: Props) {
 
             <div className="space-y-2">
               <Label>Class</Label>
-              <Select
+              <ClassSelect
                 value={formData.class_id}
                 onValueChange={(val) => {
                   const cls = classes.find((c) => c.id === val);
@@ -514,18 +515,8 @@ export default function RatingEvaluationsSection({ createOpenerRef }: Props) {
                     course_id: classCourseList.length === 1 ? classCourseList[0].id : '',
                   });
                 }}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select class" />
-                </SelectTrigger>
-                <SelectContent>
-                  {availableClasses.map((c) => (
-                    <SelectItem key={c.id} value={c.id}>
-                      {c.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                classes={availableClasses} placeholder="Select class"
+              />
             </div>
 
             {selectedClassCourses.length > 0 && (

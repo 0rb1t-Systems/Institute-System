@@ -1,3 +1,4 @@
+import { MAX_PHOTO_INPUT_BYTES } from '@/lib/shrinkImage';
 import React, { useState, useEffect, useRef } from 'react';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -52,8 +53,8 @@ const StudentProfileSettings = ({ student, onUpdate }) => {
 
   const pickFile = (selectedFile) => {
     if (!selectedFile) return;
-    if (selectedFile.size > 2 * 1024 * 1024) {
-      toast({ variant: 'destructive', title: 'File too large', description: 'Please choose an image smaller than 2MB.' });
+    if (selectedFile.size > MAX_PHOTO_INPUT_BYTES) {
+      toast({ variant: 'destructive', title: 'File too large', description: 'Please choose an image smaller than 15MB.' });
       return;
     }
     const ok = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/gif'].includes(selectedFile.type);
@@ -190,7 +191,7 @@ const StudentProfileSettings = ({ student, onUpdate }) => {
               >
                 <Upload className="h-5 w-5 text-slate-400 mx-auto mb-2" />
                 <p className="text-sm text-slate-300">Click or drag image here to upload</p>
-                <p className="text-xs text-slate-500 mt-1">JPG, PNG, GIF, WEBP — max 2MB</p>
+                <p className="text-xs text-slate-500 mt-1">JPG, PNG, GIF, WEBP — max 15MB</p>
                 {file && <p className="text-xs text-emerald-400 mt-2">Selected: {file.name}</p>}
                 <input
                   ref={fileInputRef}

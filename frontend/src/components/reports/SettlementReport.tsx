@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useData } from '@/contexts/DataContext';
+import ClassSelect from '@/components/ClassSelect';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -308,17 +309,11 @@ const SettlementReport = () => {
         </div>
         <div className="min-w-0 flex-1 space-y-2">
           <Label>Filter by Class</Label>
-          <Select value={selectedClassId} onValueChange={setSelectedClassId}>
-            <SelectTrigger className="w-full bg-[var(--ds-surface,#fff)]">
-              <SelectValue placeholder="All Classes" />
-            </SelectTrigger>
-            <SelectContent className="max-h-[300px]">
-              <SelectItem value="all">All Classes</SelectItem>
-              {classes.map((c) => (
-                <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <ClassSelect
+            value={selectedClassId} onValueChange={setSelectedClassId}
+            classes={classes} extraOptions={[{ value: 'all', label: 'All Classes' }]} placeholder="All Classes"
+            className="bg-[var(--ds-surface,#fff)]"
+          />
         </div>
         <div className="shrink-0">
           <Button onClick={generatePDF} className="w-full whitespace-nowrap md:w-auto">

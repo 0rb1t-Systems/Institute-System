@@ -1,3 +1,5 @@
+import { describeDeleteImpact } from '@/lib/deleteImpact';
+import ClassSelect from '@/components/ClassSelect';
 import React, { useState, useMemo, useEffect } from 'react';
 import { Helmet } from 'react-helmet';
 import AnimatedPage from '@/components/AnimatedPage';
@@ -531,12 +533,10 @@ const TransferStudentDialog = ({ enrollment, currentClass, onClose }) => {
         <DialogContent className="sm:max-w-[400px]">
             <DialogHeader><DialogTitle>Transfer Student</DialogTitle></DialogHeader>
             <div className="py-4 space-y-4">
-                <Select value={targetClassId} onValueChange={setTargetClassId}>
-                    <SelectTrigger><SelectValue placeholder="Select destination class" /></SelectTrigger>
-                    <SelectContent>
-                        {availableClasses.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-                    </SelectContent>
-                </Select>
+                <ClassSelect
+                  value={targetClassId} onValueChange={setTargetClassId}
+                  classes={availableClasses} placeholder="Select destination class"
+                />
             </div>
             <DialogFooter>
                 <Button onClick={handleTransfer} disabled={!targetClassId}>Confirm Transfer</Button>
@@ -1217,7 +1217,12 @@ const ClassesPage = () => {
 
             <AlertDialog open={deleteAlertOpen} onOpenChange={setDeleteAlertOpen}>
                 <AlertDialogContent>
-                    <AlertDialogHeader><AlertDialogTitle>Delete Class?</AlertDialogTitle><AlertDialogDescription>This will permanently delete the class, including all enrollments, attendance records, exams, and results. This action cannot be undone.</AlertDialogDescription></AlertDialogHeader>
+                    <AlertDialogHeader><AlertDialogTitle>Delete Class?</AlertDialogTitle><AlertDialogDescription>This will permanently delete the class, including all enrollments, payments, instructor earnings, attendance records, exams, and results. Certificates and transcripts already issued are kept. This action cannot be undone.
+                        {classToDelete && (
+                            <span className="mt-2 block font-medium text-[var(--ds-danger,#DC2626)]">
+                                {describeDeleteImpact({ classIds: [classToDelete.id], enrollments, payments })}
+                            </span>
+                        )}</AlertDialogDescription></AlertDialogHeader>
                     <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={confirmDelete} className="bg-[var(--ds-danger,#DC2626)] hover:bg-[var(--ds-danger,#DC2626)]/90">Delete Class</AlertDialogAction></AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>

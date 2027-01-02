@@ -1,3 +1,4 @@
+import { MAX_PHOTO_INPUT_BYTES } from '@/lib/shrinkImage';
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { 
   Dialog, 
@@ -34,6 +35,7 @@ const EditStudentModal = ({ student, isOpen, onClose, onSuccess, users = [] }) =
   const [errors, setErrors] = useState<any>({});
   
   const [file, setFile] = useState(null);
+  const [photoRemoved, setPhotoRemoved] = useState(false);
   const [previewUrl, setPreviewUrl] = useState(null);
   const [isDragging, setIsDragging] = useState(false);
 
@@ -56,6 +58,7 @@ const EditStudentModal = ({ student, isOpen, onClose, onSuccess, users = [] }) =
       });
       setPreviewUrl(student.avatar_url || null);
       setFile(null);
+      setPhotoRemoved(false);
       setErrors({});
     }
   }, [student, isOpen]);
@@ -99,9 +102,9 @@ const EditStudentModal = ({ student, isOpen, onClose, onSuccess, users = [] }) =
       return;
     }
 
-    // Validate size (2MB max — matches storage bucket limit)
-    if (selectedFile.size > 2 * 1024 * 1024) {
-      setErrors(prev => ({ ...prev, file: "Image must be smaller than 2MB" }));
+    // Large photos are downscaled before upload
+    if (selectedFile.size > MAX_PHOTO_INPUT_BYTES) {
+      setErrors(prev => ({ ...prev, file: "Image must be smaller than 15MB" }));
       return;
     }
 
@@ -112,6 +115,8 @@ const EditStudentModal = ({ student, isOpen, onClose, onSuccess, users = [] }) =
 
   const handleFileChange = (e) => {
     processFile(e.target.files[0]);
+    // lets the same file be picked again
+    e.target.value = '';
   };
 
   const handleDragOver = (e) => {
@@ -133,22 +138,23 @@ const EditStudentModal = ({ student, isOpen, onClose, onSuccess, users = [] }) =
     }
   };
 
-  const clearImage = async () => {
+  // Undo a newly picked photo: the saved one stays.
+  const clearSelection = () => {
     setFile(null);
-    if (fileInputRef.current) fileInputRef.current.value = "";
-    if (student?.avatar_url) {
-      try {
-        const { removeAvatar } = await import('@/lib/api');
-        await removeAvatar(student.id);
-        setPreviewUrl(null);
-        notify.success('Profile picture removed.');
-        if (onSuccess) onSuccess();
-      } catch (err) {
-        setPreviewUrl(student?.avatar_url || null);
-        notify.error(err, { context: 'EditStudentModal.clearImage', fallback: MESSAGES.UPDATE_FAILED });
-      }
-    } else {
+    setPreviewUrl(student?.avatar_url || null);
+  };
+
+  const removeSavedPhoto = async () => {
+    if (!window.confirm('Remove this profile picture?')) return;
+    try {
+      const { removeAvatar } = await import('@/lib/api');
+      await removeAvatar(student.id);
       setPreviewUrl(null);
+      setPhotoRemoved(true);
+      notify.success('Profile picture removed.');
+      if (onSuccess) onSuccess();
+    } catch (err) {
+      notify.error(err, { context: 'EditStudentModal.removeSavedPhoto', fallback: MESSAGES.UPDATE_FAILED });
     }
   };
 
@@ -161,7 +167,7 @@ const EditStudentModal = ({ student, isOpen, onClose, onSuccess, users = [] }) =
     setIsSubmitting(true);
 
     try {
-      let finalAvatarUrl = student.avatar_url;
+      let finalAvatarUrl = photoRemoved ? null : student.avatar_url;
 
       // Upload new image if selected
       if (file) {
@@ -227,7 +233,7 @@ const EditStudentModal = ({ student, isOpen, onClose, onSuccess, users = [] }) =
                 {file && (
                     <button 
                         type="button" 
-                        onClick={clearImage}
+                        onClick={clearSelection}
                         className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600 transition-colors"
                         title="Remove selected image"
                     >
@@ -256,10 +262,15 @@ const EditStudentModal = ({ student, isOpen, onClose, onSuccess, users = [] }) =
                 <div className="flex flex-col items-center justify-center gap-2 text-slate-400">
                   <Upload className="h-6 w-6 mb-1" />
                   <p className="text-sm font-medium text-slate-300">Click or drag image to upload</p>
-                  <p className="text-xs text-slate-500">JPG, PNG, GIF up to 5MB</p>
+                  <p className="text-xs text-slate-500">JPG, PNG, GIF, WEBP up to 15MB</p>
                 </div>
               </div>
             </div>
+            {!file && previewUrl && (
+              <button type="button" onClick={removeSavedPhoto} className="self-start text-xs text-red-400 hover:underline">
+                Remove current photo
+              </button>
+            )}
             {errors.file && <p className="text-xs text-red-400 w-full text-left">{errors.file}</p>}
           </div>
 

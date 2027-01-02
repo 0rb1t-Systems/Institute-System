@@ -154,6 +154,15 @@ const MUTATION_SCOPES = {
   employee: ['employees'],
   payroll: ['payrollRecords', 'employees'],
   certificateFee: ['diplomas', 'courses', 'payments'],
+  // Deleting a course, class or student cascades in the database; refresh
+  // everything the cascade can remove.
+  cascadeDelete: [
+    'students', 'courses', 'diplomaCourses', 'classes', 'classCourses', 'enrollments',
+    'payments', 'instructorEarnings', 'affiliateSettlements', 'withdrawalRequests',
+    'exams', 'results', 'gradebookEntries', 'assignments', 'assignmentSubmissions',
+    'certificates', 'transcripts', 'ratingEvaluations', 'ratingResponses',
+    'generalRegistrations',
+  ],
   none: [],
 };
 
@@ -511,11 +520,11 @@ export const DataProvider = ({ children }) => {
             : api.createStudentWithAutoCode(data)
         ),
       updateStudentData: (id, u) => runMutation('student', () => api.updateStudent(id, u)),
-      deleteStudentData: (id) => runMutation('studentEnrolled', () => api.deleteStudent(id)),
+      deleteStudentData: (id) => runMutation('cascadeDelete', () => api.deleteStudent(id)),
 
       addCourse: (d) => runMutation('course', () => api.createCourse(d)),
       updateCourseData: (id, u) => runMutation('course', () => api.updateCourse(id, u)),
-      deleteCourse: (id) => runMutation('course', () => api.deleteCourse(id)),
+      deleteCourse: (id) => runMutation('cascadeDelete', () => api.deleteCourse(id)),
       reorderDiplomaCourses: (diplomaId, courseIds) =>
         runMutation('course', () => api.reorderDiplomaCourses(diplomaId, courseIds)),
       assignCourseToDiploma: (diplomaId, courseId, semesterId) =>
@@ -538,7 +547,7 @@ export const DataProvider = ({ children }) => {
       addClass: (d) => runMutation('class', () => api.createClass(d)),
       updateClassData: (id, u) => runMutation('class', () => api.updateClass(id, u)),
       changeClassInstructor: (id, args) => runMutation('class', () => api.changeClassInstructor(id, args)),
-      deleteClassData: (id) => runMutation('class', () => api.deleteClass(id)),
+      deleteClassData: (id) => runMutation('cascadeDelete', () => api.deleteClass(id)),
       addCourseToClass: (cid, coid) => runMutation('class', () => api.addClassCourse(cid, coid)),
       removeCourseFromClass: (id) => runMutation('class', () => api.removeClassCourse(id)),
 
@@ -568,6 +577,7 @@ export const DataProvider = ({ children }) => {
         runMutation('enrollmentTransfer', () => api.updateEnrollment(id, { class_id: nid })),
 
       addPayment: (d) => runMutation('payment', () => api.createPayment(d)),
+      addFullClassPayment: (d) => runMutation('payment', () => api.createFullClassPayments(d)),
       updatePaymentData: (id, d) => runMutation('payment', () => api.updatePayment(id, d)),
       deletePaymentData: (id) => runMutation('payment', () => api.deletePayment(id)),
 

@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useData } from '@/contexts/DataContext';
+import ClassSelect from '@/components/ClassSelect';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -403,13 +404,10 @@ const FinanceReport = () => {
                 </div>
                 <div className="min-w-0 flex-1 space-y-2">
                     <Label>Class Filter</Label>
-                    <Select value={classFilter} onValueChange={setClassFilter}>
-                        <SelectTrigger className="w-full"><SelectValue placeholder="All Classes" /></SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all">All Classes</SelectItem>
-                            {classes.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-                        </SelectContent>
-                    </Select>
+                    <ClassSelect
+                      value={classFilter} onValueChange={setClassFilter}
+                      classes={classes} extraOptions={[{ value: 'all', label: 'All Classes' }]} placeholder="All Classes"
+                    />
                 </div>
                 <div className="min-w-[7.5rem] shrink-0 space-y-2 md:w-[8.5rem]">
                     <Label>Status</Label>

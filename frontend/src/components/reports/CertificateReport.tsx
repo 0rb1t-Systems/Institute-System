@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useCallback, startTransition } from 'react';
+import ClassSelect from '@/components/ClassSelect';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -462,25 +463,14 @@ const CertificateReport = () => {
               </SelectContent>
             </Select>
 
-            <Select
+            <ClassSelect
               value={selectedClass}
               onValueChange={(v) => {
                 setSelectedClass(v);
                 setSelectedStudent('all');
               }}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="All Classes" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Classes</SelectItem>
-                {classes.map((cls) => (
-                  <SelectItem key={cls.id} value={cls.id}>
-                    {cls.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              classes={classes} extraOptions={[{ value: 'all', label: 'All Classes' }]} placeholder="All Classes"
+            />
 
             <Select value={selectedStatus} onValueChange={setSelectedStatus}>
               <SelectTrigger>

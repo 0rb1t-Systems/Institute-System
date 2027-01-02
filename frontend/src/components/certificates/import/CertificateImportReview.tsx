@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react'
+import ClassSelect from '@/components/ClassSelect';
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -196,19 +197,10 @@ const CertificateImportReview = ({
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="import-template-class">Class (prints on generate)</Label>
-            <select
-              id="import-template-class"
-              className="h-10 w-full rounded-md border border-[var(--ds-border,#DDE5DF)] bg-[var(--ds-surface,#fff)] px-3 text-sm text-[var(--ds-text-primary,#122018)] outline-none focus:border-[var(--ds-accent,#1F8A5B)] focus:ring-1 focus:ring-[var(--ds-focus-ring,#1F8A5B)]"
-              value={classId}
-              onChange={(event) => onClassId(event.target.value)}
-            >
-              <option value="">All classes (institution default)</option>
-              {classes.map((cls) => (
-                <option key={cls.id} value={cls.id}>
-                  {cls.name}
-                </option>
-              ))}
-            </select>
+            <ClassSelect
+              id="import-template-class" value={classId} onValueChange={onClassId}
+              classes={classes} extraOptions={[{ value: '', label: 'All classes (institution default)' }]}
+            />
           </div>
         </div>
 

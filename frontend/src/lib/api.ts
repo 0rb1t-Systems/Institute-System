@@ -2,6 +2,7 @@
  * Supabase-backed Phase 1–3 API (live DB + RLS).
  * Document-request workflow remains out of v1 scope and throws FEATURE_UNAVAILABLE.
  */
+import { shrinkImage } from '@/lib/shrinkImage'
 import { supabase, getSupabaseUrl } from '@/lib/supabaseClient'
 import { resolvePublicTenantSubdomain, cacheTenantForHost, isLikelyCustomTenantHost } from '@/lib/institution'
 import { createDefaultUploadFieldLayout } from '@/lib/certificateBuilder'
@@ -1107,6 +1108,8 @@ export const verifyStudentProfile = async (identifier, subdomain) => {
 
 export const uploadAvatar = async (file, userId) => {
   if (!file) throw new Error('MISSING_FILE')
+  // Phone photos are often over the bucket's 2MB limit: downscale them first.
+  file = await shrinkImage(file)
 
   const allowed = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/gif']
   const type = String(file.type || '').toLowerCase()
@@ -2904,6 +2907,73 @@ export const createPayment = async (data) => {
   })
 
   return mapPayment(row, { [enrollmentId]: { student_id: data.student_id, class_id: data.class_id } })
+}
+
+/**
+ * Record a whole-class tuition payment as one row per billing month.
+ * A single insert statement, so either every month is saved or none is.
+ */
+export const createFullClassPayments = async (data) => {
+  const me = await getMyProfile()
+  const { data: enr, error: enrErr } = await supabase
+    .from('enrollments')
+    .select('id')
+    .eq('student_id', data.student_id)
+    .eq('class_id', data.class_id)
+    .maybeSingle()
+  if (enrErr) throw enrErr
+  if (!enr?.id) throw new Error('Enrollment required — select student and class')
+
+  const installments = (data.installments || []).filter(
+    (i) => /^\d{4}-\d{2}$/.test(i.month) && Number(i.amount) > 0,
+  )
+  if (!installments.length) throw new Error('INVALID_AMOUNT')
+
+  await assertRegistrationFeePaidIfRequired({
+    institutionId: me.institution_id,
+    studentId: data.student_id,
+    isRegistration: false,
+  })
+
+  const method = ['cash', 'bank', 'other'].includes(data.method) ? data.method : 'cash'
+  const status = data.status === 'pending' ? 'pending' : 'completed'
+  const paidAt = data.payment_date || new Date().toISOString()
+  const extra = String(data.notes || '').trim()
+
+  const { data: rows, error } = await supabase
+    .from('payments')
+    .insert(
+      installments.map((i) => ({
+        institution_id: me.institution_id,
+        enrollment_id: enr.id,
+        amount: Number(i.amount),
+        method,
+        status,
+        note: extra ? `${i.month} — ${extra}` : i.month,
+        is_registration_fee: false,
+        recorded_by: me.id,
+        paid_at: paidAt,
+      })),
+    )
+    .select()
+  if (error) {
+    const msg = String(error.message || '')
+    if (/PAYMENT_EXCEEDS_MONTHLY_DUE/i.test(msg)) throw new Error('PAYMENT_EXCEEDS_MONTHLY_DUE')
+    if (/PAYMENT_EXCEEDS_BALANCE/i.test(msg)) throw new Error('PAYMENT_EXCEEDS_BALANCE')
+    if (/REGISTRATION_FEE_REQUIRED/i.test(msg)) throw new Error('REGISTRATION_FEE_REQUIRED')
+    throw error
+  }
+
+  await writeTenantAuditLog('payment.created', 'payment', rows?.[0]?.id, {
+    enrollment_id: enr.id,
+    full_class: true,
+    months: installments.map((i) => i.month),
+    amount: installments.reduce((sum, i) => sum + Number(i.amount), 0),
+    method,
+    status,
+  })
+
+  return rows
 }
 
 export const updatePayment = async (id, data) => {
