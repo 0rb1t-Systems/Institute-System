@@ -26,7 +26,7 @@ const SettlementReport = () => {
   const {
     payments,
     instructorEarnings,
-    classes,
+    reportClasses: classes,
     students,
     users,
     affiliateSettlements = [],

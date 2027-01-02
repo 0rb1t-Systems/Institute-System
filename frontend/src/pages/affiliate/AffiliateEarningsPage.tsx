@@ -32,7 +32,7 @@ const AffiliateEarningsPage = () => {
   const {
     students,
     payments,
-    classes,
+    reportClasses: classes,
     affiliateSettlements = [],
     withdrawalRequests = [],
     createWithdrawal,

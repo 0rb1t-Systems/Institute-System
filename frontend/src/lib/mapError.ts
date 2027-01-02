@@ -53,6 +53,22 @@ const CODE_MAP = {
     title: 'Institution required',
     description: 'Open verification from your institution link (?tenant=subdomain) or ID-card QR.',
   },
+  HAS_PAYMENT_RECORDS: {
+    title: 'Cannot delete',
+    description: 'This has payment records that must be kept. Delete the class from the Classes page instead.',
+  },
+  CONFIRM_NAME_MISMATCH: {
+    title: 'Name does not match',
+    description: 'Type the class name exactly to confirm.',
+  },
+  INSTRUCTOR_DECISION_REQUIRED: {
+    title: 'Instructor earnings',
+    description: 'Choose whether the instructor keeps the earnings of this class.',
+  },
+  CLASS_DELETED: {
+    title: 'Class deleted',
+    description: 'This class was deleted and cannot take students.',
+  },
   KEEP_BELOW_PAID_OUT: {
     title: 'Amount too low',
     description: 'The previous instructor has already been paid more than this. Increase the amount they keep.',

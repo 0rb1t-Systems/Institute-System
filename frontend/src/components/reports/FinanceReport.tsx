@@ -95,7 +95,7 @@ const kindBadgeClass = (kind) => {
 };
 
 const FinanceReport = () => {
-    const { payments, students, enrollments, classes } = useData();
+    const { payments, students, enrollments, reportClasses: classes } = useData();
     
     const [selectedDate, setSelectedDate] = useState(() => {
         const now = new Date();

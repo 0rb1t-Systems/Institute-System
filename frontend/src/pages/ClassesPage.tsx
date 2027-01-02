@@ -1,4 +1,5 @@
-import { describeDeleteImpact } from '@/lib/deleteImpact';
+import DeleteClassDialog from '@/components/classes/DeleteClassDialog';
+import DeletedClassesDialog from '@/components/classes/DeletedClassesDialog';
 import ClassSelect from '@/components/ClassSelect';
 import React, { useState, useMemo, useEffect } from 'react';
 import { Helmet } from 'react-helmet';
@@ -1056,7 +1057,7 @@ const ClassesPage = () => {
     const [rosterDialogOpen, setRosterDialogOpen] = useState(false);
     const [coursesDialogOpen, setCoursesDialogOpen] = useState(false);
     const [detailsDialogOpen, setDetailsDialogOpen] = useState(false);
-    const [deleteAlertOpen, setDeleteAlertOpen] = useState(false);
+    const [deletedViewOpen, setDeletedViewOpen] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
     const ITEMS_PER_PAGE = 10;
@@ -1064,7 +1065,8 @@ const ClassesPage = () => {
     const [selectedClass, setSelectedClass] = useState(null);
     const [classToDelete, setClassToDelete] = useState(null);
     
-    const { classes, courses, diplomas, users, enrollments, updateClassData, deleteClassData, classCourses, payments } = useData();
+    const { classes, courses, diplomas, users, enrollments, updateClassData, classCourses, allClasses } = useData();
+    const deletedCount = allClasses.filter((c) => c.archived_at).length;
     const { toast } = useToast();
 
     const classesWithDetails = useMemo(() => {
@@ -1130,20 +1132,7 @@ const ClassesPage = () => {
     const handleEdit = (classData) => { setSelectedClass(classData); setEditDialogOpen(true); };
     const handleManageCourses = (classData) => { setSelectedClass(classData); setCoursesDialogOpen(true); };
     
-    const handleDeleteClick = (classData) => { setClassToDelete(classData); setDeleteAlertOpen(true); };
-    
-    const confirmDelete = async () => {
-        if (!classToDelete) return;
-        try { 
-            await deleteClassData(classToDelete.id); 
-            toast({ title: "Success", description: MESSAGES.SUCCESS.CLASS_DELETED }); 
-        } catch (error) { 
-            notify.error(error, { context: 'ClassesPage - deleteClass', fallback: { title: 'Delete Failed', description: MESSAGES.DOMAIN.DELETION_DEPENDENCIES } }); 
-        } finally { 
-            setDeleteAlertOpen(false); 
-            setClassToDelete(null); 
-        }
-    };
+    const handleDeleteClick = (classData) => setClassToDelete(classData);
     
     const toggleStatus = async (classData) => {
         try { await updateClassData(classData.id, { is_active: !classData.is_active }); }
@@ -1192,6 +1181,11 @@ const ClassesPage = () => {
                       }}
                     />
                 </div>
+                {(user.role === 'admin' || user.role === 'staff') && deletedCount > 0 && (
+                    <Button variant="outline" size="sm" className="ml-auto" onClick={() => setDeletedViewOpen(true)}>
+                        Deleted classes ({deletedCount})
+                    </Button>
+                )}
             </div>
 
             <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
@@ -1215,17 +1209,8 @@ const ClassesPage = () => {
                 />
             </Dialog>
 
-            <AlertDialog open={deleteAlertOpen} onOpenChange={setDeleteAlertOpen}>
-                <AlertDialogContent>
-                    <AlertDialogHeader><AlertDialogTitle>Delete Class?</AlertDialogTitle><AlertDialogDescription>This will permanently delete the class, including all enrollments, payments, instructor earnings, attendance records, exams, and results. Certificates and transcripts already issued are kept. This action cannot be undone.
-                        {classToDelete && (
-                            <span className="mt-2 block font-medium text-[var(--ds-danger,#DC2626)]">
-                                {describeDeleteImpact({ classIds: [classToDelete.id], enrollments, payments })}
-                            </span>
-                        )}</AlertDialogDescription></AlertDialogHeader>
-                    <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={confirmDelete} className="bg-[var(--ds-danger,#DC2626)] hover:bg-[var(--ds-danger,#DC2626)]/90">Delete Class</AlertDialogAction></AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
+            <DeleteClassDialog classData={classToDelete} onClose={() => setClassToDelete(null)} />
+            <DeletedClassesDialog open={deletedViewOpen} onClose={() => setDeletedViewOpen(false)} />
 
             <div className="grid grid-cols-1 gap-6">
                 {currentClasses.length === 0 ? (

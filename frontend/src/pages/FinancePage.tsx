@@ -29,7 +29,8 @@ import { computeStudentBalance, mustPayRegistrationFirst, remainingForBillingMon
 
 // --- Payment Form Component ---
 const PaymentForm = ({ closeDialog, preSelectedStudentId, preSelectedClassId, existingPayment, financials, initialMode = 'payment' }) => {
-  const { students, classes, enrollments, addPayment, addFullClassPayment, updatePaymentData, deletePaymentData, payments } = useData();
+  // Deleted classes stay selectable (labelled) so unpaid fees can still be collected.
+  const { students, reportClasses: classes, enrollments, addPayment, addFullClassPayment, updatePaymentData, deletePaymentData, payments } = useData();
   const { institution, user } = useAuth();
   const { toast } = useToast();
   const registrationFee = getRegistrationFeeAmount(institution);
@@ -277,7 +278,9 @@ const PaymentForm = ({ closeDialog, preSelectedStudentId, preSelectedClassId, ex
       const hasReg = !mustRegFirst && studentPays.some(
         (p) => p.is_registration_fee === true && (p.status === 'completed' || !p.status)
       );
-      const studentEnrollment = enrollments.find(e => e.student_id === sid);
+      const studentEnrollment =
+        enrollments.find(e => e.student_id === sid && classes.some(c => c.id === e.class_id && !c.archived_at)) ||
+        enrollments.find(e => e.student_id === sid);
       const studentClassId = studentEnrollment?.class_id;
       const studentClass = classes.find(c => c.id === studentClassId);
       

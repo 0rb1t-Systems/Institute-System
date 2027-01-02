@@ -21,7 +21,7 @@ const CertificateFeesPanel = () => {
   const {
     diplomas,
     courses,
-    classes,
+    reportClasses: classes,
     students,
     payments,
     setDiplomaCertificateFee,

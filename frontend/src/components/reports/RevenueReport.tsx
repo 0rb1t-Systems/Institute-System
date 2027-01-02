@@ -30,7 +30,7 @@ const paymentIncomeType = (p) => {
 
 const RevenueReport = () => {
   const {
-    payments: allPayments, students, classes,
+    payments: allPayments, students, reportClasses: classes,
     instructorEarnings: allInstructorEarnings = [], affiliateSettlements: allAffiliateSettlements = [],
     consultancyPayments: allConsultancyPayments = [], otherIncome: allOtherIncome = [],
     expenses: allExpenses = [], payrollRecords: allPayrollRecords = [],

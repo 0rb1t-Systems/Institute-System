@@ -44,7 +44,7 @@ const StudentExamResultPage = () => {
       : null);
   const { institution } = useAuth();
   const gradeScale = useMemo(() => getInstitutionGradeScale(institution), [institution]);
-  const { results, exams, courses, classes, assignments, assignmentSubmissions } = useData();
+  const { results, exams, courses, allClasses: classes, assignments, assignmentSubmissions } = useData();
   const [fetchedResult, setFetchedResult] = useState(() => location.state?.result || null);
   const [loading, setLoading] = useState(
     !location.state?.result && !gradeRowFromNav && !programGradebook

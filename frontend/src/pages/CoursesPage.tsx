@@ -669,10 +669,15 @@ const CoursesPage = () => {
         diplomaSemesters = [],
         deleteDiplomaData,
         deleteCourse,
-        classes,
+        allClasses,
         enrollments,
         payments,
     } = useData();
+    // A course whose classes carry money records stays (the server enforces this too).
+    const courseHasMoney = (courseId) =>
+        allClasses.some(
+            (c) => c.course_id === courseId && (c.archived_at || payments.some((p) => p.class_id === c.id)),
+        );
     const { user } = useAuth();
     const canManagePrograms = user?.role === 'admin' || user?.role === 'staff';
 
@@ -764,24 +769,30 @@ const CoursesPage = () => {
                     <AlertDialogHeader>
                         <AlertDialogTitle>Are you sure?</AlertDialogTitle>
                         <AlertDialogDescription>
-                            This action cannot be undone. This will permanently delete the {itemToDelete?.type} 
-                            {itemToDelete?.type === 'diploma' ? ' and decouple all linked courses' : ''}.
-                            {itemToDelete && itemToDelete.type !== 'diploma' && (() => {
-                                const classIds = classes.filter((c) => c.course_id === itemToDelete.id).map((c) => c.id);
-                                return (
-                                    <span className="mt-2 block">
-                                        Its {classIds.length} class(es) are deleted too, with their enrollments, payments, attendance, exams and results.
-                                        <span className="mt-1 block font-medium text-[var(--ds-danger,#DC2626)]">
-                                            {describeDeleteImpact({ classIds, enrollments, payments })}
-                                        </span>
-                                    </span>
-                                );
-                            })()}
+                            {itemToDelete?.type === 'course' && courseHasMoney(itemToDelete.id) ? (
+                                'This course cannot be deleted because its classes have payment records. The records must be kept.'
+                            ) : (
+                                <>
+                                    This action cannot be undone. This will permanently delete the {itemToDelete?.type}
+                                    {itemToDelete?.type === 'diploma' ? ' and decouple all linked courses' : ''}.
+                                    {itemToDelete && itemToDelete.type !== 'diploma' && (() => {
+                                        const classIds = allClasses.filter((c) => c.course_id === itemToDelete.id).map((c) => c.id);
+                                        return (
+                                            <span className="mt-2 block">
+                                                Its {classIds.length} class(es) are deleted too, with their enrollments, attendance, exams and results.
+                                                <span className="mt-1 block font-medium text-[var(--ds-danger,#DC2626)]">
+                                                    {describeDeleteImpact({ classIds, enrollments })}
+                                                </span>
+                                            </span>
+                                        );
+                                    })()}
+                                </>
+                            )}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction onClick={confirmDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Delete</AlertDialogAction>
+                        <AlertDialogAction disabled={itemToDelete?.type === 'course' && courseHasMoney(itemToDelete.id)} onClick={confirmDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Delete</AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>

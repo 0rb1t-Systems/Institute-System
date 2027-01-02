@@ -31,7 +31,7 @@ const AffiliateReport = () => {
     students: allStudents,
     payments,
     enrollments: allEnrollments,
-    classes,
+    reportClasses: classes,
     affiliateSettlements: allAffiliateSettlements = [],
     generalRegistrations = [],
   } = useData();

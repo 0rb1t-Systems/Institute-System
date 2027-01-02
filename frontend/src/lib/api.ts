@@ -728,6 +728,7 @@ const applyInstructorSettlementToClasses = async (
         settlement_model: 'fixed_fee',
         instructor_fixed_fee: fee,
       })
+      .is('archived_at', null)
       .eq('instructor_id', instructorId)
       .eq('institution_id', me.institution_id)
     if (error) throw error
@@ -755,6 +756,7 @@ const applyInstructorSettlementToClasses = async (
   let query = supabase
     .from('classes')
     .update(payload)
+    .is('archived_at', null)
     .eq('instructor_id', instructorId)
     .eq('institution_id', me.institution_id)
 
@@ -1547,6 +1549,7 @@ export const updateInstitution = async (updates) => {
     let q = supabase
       .from('classes')
       .update({ commission_rate: allowed.default_instructor_commission_rate })
+      .is('archived_at', null)
       .eq('institution_id', me.institution_id)
       .eq('settlement_model', 'commission')
     if (uniqueIds.length > 0) {
@@ -2598,10 +2601,24 @@ export const changeClassInstructor = async (classId, args) => {
   if (error) throw error
 }
 
-export const deleteClass = async (id) => {
-  const { error } = await supabase.from('classes').delete().eq('id', id)
+/** Server decides: removes an empty class, archives one that has money records. */
+export const deleteClass = async (id, { confirmName, instructorKeeps = null }) => {
+  const { data, error } = await supabase.rpc('delete_class', {
+    p_class_id: id,
+    p_confirm_name: confirmName,
+    p_instructor_keeps: instructorKeeps,
+  })
   if (error) throw error
-  return true
+  return data
+}
+
+export const getClassEarningsTotal = async (classId) => {
+  const { data, error } = await supabase
+    .from('instructor_settlements')
+    .select('amount')
+    .eq('class_id', classId)
+  if (error) throw error
+  return (data || []).reduce((sum, row) => sum + Number(row.amount || 0), 0)
 }
 
 export const getClassCourses = async () => {

@@ -18,7 +18,7 @@ import { formatDate } from '@/lib/utils';
  */
 const StudentDocumentsPage = () => {
     const { user } = useAuth();
-    const { certificates, classes, loading } = useData();
+    const { certificates, allClasses: classes, loading } = useData();
 
     const studentId = user?.studentId || user?.id;
 

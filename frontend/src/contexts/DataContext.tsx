@@ -202,7 +202,13 @@ export const DataProvider = ({ children }) => {
   const [diplomas, setDiplomas] = useState([]);
   const [diplomaCourses, setDiplomaCourses] = useState([]);
   const [diplomaSemesters, setDiplomaSemesters] = useState([]);
-  const [classes, setClasses] = useState([]);
+  // allClasses includes deleted (archived) ones, kept for their money records.
+  const [allClasses, setClasses] = useState([]);
+  const classes = useMemo(() => allClasses.filter((c) => !c.archived_at), [allClasses]);
+  const reportClasses = useMemo(
+    () => allClasses.map((c) => (c.archived_at ? { ...c, name: `${c.name} (deleted)` } : c)),
+    [allClasses]
+  );
   const [enrollments, setEnrollments] = useState([]);
   const [payments, setPayments] = useState([]);
   const [users, setUsers] = useState([]);
@@ -547,7 +553,7 @@ export const DataProvider = ({ children }) => {
       addClass: (d) => runMutation('class', () => api.createClass(d)),
       updateClassData: (id, u) => runMutation('class', () => api.updateClass(id, u)),
       changeClassInstructor: (id, args) => runMutation('class', () => api.changeClassInstructor(id, args)),
-      deleteClassData: (id) => runMutation('cascadeDelete', () => api.deleteClass(id)),
+      deleteClassData: (id, options) => runMutation('cascadeDelete', () => api.deleteClass(id, options)),
       addCourseToClass: (cid, coid) => runMutation('class', () => api.addClassCourse(cid, coid)),
       removeCourseFromClass: (id) => runMutation('class', () => api.removeClassCourse(id)),
 
@@ -767,6 +773,8 @@ export const DataProvider = ({ children }) => {
       diplomaCourses,
       diplomaSemesters,
       classes,
+      allClasses,
+      reportClasses,
       classCourses,
       enrollments,
       payments,
@@ -809,6 +817,8 @@ export const DataProvider = ({ children }) => {
       diplomaCourses,
       diplomaSemesters,
       classes,
+      allClasses,
+      reportClasses,
       classCourses,
       enrollments,
       payments,

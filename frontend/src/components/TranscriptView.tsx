@@ -436,7 +436,7 @@ const TranscriptView = ({ studentId, onClose, initialClassId }: any) => {
       results,
       courses,
       enrollments,
-      classes,
+      allClasses: classes,
       classCourses,
       diplomaCourses = [],
       diplomaSemesters = [],

@@ -29,7 +29,7 @@ const InstructorEarningsPage = () => {
     refreshData,
     loading,
     students,
-    classes,
+    reportClasses: classes,
     payments,
   } = useData();
   const { toast } = useToast();
